@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "810749368960",
+    "project_id": "nccslms-ac1dc",
+    "storage_bucket": "nccslms-ac1dc.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:810749368960:android:9d0701c868310331fc2465",
+        "android_client_info": {
+          "package_name": "com.nccs.clinic_care"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBlCE5aQ4Grpz5_S9fCbIH_W5V85Ras9KU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

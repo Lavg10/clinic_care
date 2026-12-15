@@ -1,0 +1,504 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:clinic_care/provider/login_provider.dart';
+import 'package:clinic_care/screens/attendance_logs.dart';
+import 'package:clinic_care/services/constants.dart';
+import 'package:clinic_care/widgets/alert_box.dart';
+import 'package:clinic_care/widgets/progress_circle.dart';
+import 'package:clinic_care/widgets/snackbar.dart';
+import 'package:provider/provider.dart';
+import 'package:intl/intl.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
+import 'package:nepali_utils/nepali_utils.dart';
+import 'package:shimmer/shimmer.dart';
+
+class BiometricTrack extends StatefulWidget {
+  const BiometricTrack({super.key});
+
+  @override
+  State<BiometricTrack> createState() => BiometricTrackState();
+}
+
+class BiometricTrackState extends State<BiometricTrack> {
+  String inTime = '00:00 AM';
+  String outTime = '00:00 AM';
+  bool isCheckedIn = false;
+  String ipAddress = '';
+  String geoLocation = '';
+  bool isProcessing = false;
+  bool isLoading = true; // Add loading state
+
+  @override
+  void initState() {
+    super.initState();
+    fetchAttendance();
+  }
+
+  Future<void> refreshData() async {
+    if (!mounted) return;
+    setState(() {
+      isLoading = true;
+    });
+    await fetchAttendance();
+  }
+
+  Future<void> fetchAttendance() async {
+    print('Biometric refresh');
+    try {
+      final authProvider = Provider.of<LoginProvider>(context, listen: false);
+      int? userId = authProvider.userData?['Employee']['employee_id'];
+
+      if (userId == null) {
+        setState(() {
+          isLoading = false;
+        });
+        return;
+      }
+
+      final response = await http.get(
+        Uri.parse('${ApiEndpoints.baseUrl}/api/v1/refreshDashboard/$userId'),
+        headers: {
+          'Authorization': authProvider.token ?? '',
+          'Content-Type': 'application/json',
+        },
+      );
+      debugPrint('FETCHING ATTENDANCE');
+      debugPrint('${ApiEndpoints.baseUrl}/api/v1/refreshDashboard/$userId');
+
+      debugPrint(response.body);
+      if (response.statusCode == 200) {
+        final responseData = jsonDecode(response.body);
+
+        if (responseData.containsKey('attendance')) {
+          if (responseData['attendance'] is List &&
+              responseData['attendance'].isNotEmpty) {
+            final attendance = responseData['attendance'];
+
+            setState(() {
+              isCheckedIn = attendance.last['Status'] == 'In';
+
+              inTime = attendance.any((entry) => entry['Status'] == 'In')
+                  ? _formatTime(attendance
+                  .lastWhere((entry) => entry['Status'] == 'In')['Time'])
+                  : '00:00 AM';
+
+              outTime = attendance.any((entry) => entry['Status'] == 'Out')
+                  ? _formatTime(attendance
+                  .lastWhere((entry) => entry['Status'] == 'Out')['Time'])
+                  : '00:00 AM';
+
+              isLoading = false; // Set loading to false
+            });
+          } else if (responseData['attendance'] == false) {
+            setState(() {
+              isCheckedIn = false;
+              inTime = '00:00 AM';
+              outTime = '00:00 AM';
+              isLoading = false; // Set loading to false
+            });
+          }
+        } else {
+          debugPrint('API response does not contain attendance data');
+          setState(() {
+            isLoading = false;
+          });
+        }
+      } else {
+        debugPrint('Failed to fetch attendance data: ${response.body}');
+        setState(() {
+          isLoading = false;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error fetching attendance: $e');
+      setState(() {
+        isLoading = false;
+      });
+    }
+  }
+
+  Future<void> fetchIpAndGeoLocation() async {
+    try {
+      final response = await http.get(Uri.parse(ApiEndpoints.IP));
+      debugPrint("Fetching IP and Geo-location: ${response.body}");
+
+      if (response.statusCode == 200) {
+        Map<String, dynamic> data = jsonDecode(response.body);
+        setState(() {
+          ipAddress = data['ip'] ?? '';
+          geoLocation = data['loc'] ?? '';
+        });
+      } else {
+        debugPrint("Server responded with status: ${response.statusCode}");
+        showCustomSnackbar(context,
+            title: 'Error',
+            subtitle: 'Server error: ${response.statusCode}"',
+            bgColor: Colors.red.shade900,
+            icon: Icons.cancel_rounded);
+      }
+    } catch (e) {
+      debugPrint("Error fetching IP and location: $e");
+      showCustomSnackbar(context,
+          title: 'Error',
+          subtitle: 'Failed to connect to the server.',
+          bgColor: Colors.red.shade900,
+          icon: Icons.cancel_rounded);
+    }
+  }
+
+  DateTime? lastPunchTime;
+
+  Future<void> punchAttendance() async {
+    if (isProcessing) return;
+    DateTime now = DateTime.now();
+    if (lastPunchTime != null &&
+        now.difference(lastPunchTime!).inSeconds < 60) {
+      showDialog(
+        context: context,
+        builder: (BuildContext context) {
+          return CustomAlertDialog(
+            alertText: "Biometric Attendance",
+            alertContent: isCheckedIn ? "Check Out now?" : "Check In now?",
+            onYesPressed: () => _processAttendancePunch(now),
+          );
+        },
+      );
+      return;
+    }
+    _processAttendancePunch(now);
+  }
+
+  void _processAttendancePunch(DateTime now) async {
+    setState(() {
+      isProcessing = true;
+    });
+    await fetchIpAndGeoLocation();
+    final authProvider = Provider.of<LoginProvider>(context, listen: false);
+    String token = authProvider.token ?? '';
+    int employeeId = authProvider.userData?['Employee']['employee_id'] ?? 0;
+    String status = isCheckedIn ? 'Out' : 'In';
+    String todayDate = DateFormat('yyyy-MM-dd').format(now);
+    String todayTime = DateFormat('HH:mm:ss').format(now);
+
+    NepaliDateTime nepaliDate = now.toNepaliDateTime();
+    String nepaliLoggedDate = NepaliDateFormat("yyyy-MM-dd").format(nepaliDate);
+
+    final body = {
+      "employee_id": employeeId,
+      "state": 1,
+      "logged_date": todayDate,
+      "logged_time": todayTime,
+      "status": status,
+      "type": 1,
+      "ip_address": ipAddress,
+      "geo_location": geoLocation,
+      "nepali_logged_date": nepaliLoggedDate,
+    };
+
+    debugPrint("Sending Attendance Punch Request: ${jsonEncode(body)}");
+
+    try {
+      final response = await http.post(
+        Uri.parse('${ApiEndpoints.baseUrl}/api/v1/attendance/punch'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': token,
+        },
+        body: jsonEncode(body),
+      );
+
+      debugPrint("Received Response: ${response.body}");
+
+      if (response.statusCode == 200) {
+        final responseData = jsonDecode(response.body);
+
+        if (responseData['code'] == 1) {
+          setState(() {
+            isCheckedIn = !isCheckedIn;
+            lastPunchTime = now;
+            fetchAttendance();
+            isProcessing = false;
+            showCustomSnackbar(context,
+                title: 'Success',
+                subtitle: 'Attendance Successful.',
+                bgColor: Colors.green.shade900,
+                icon: Icons.fingerprint_rounded);
+          });
+        } else {
+          debugPrint("Attendance punch failed: ${responseData['message']}");
+          setState(() {
+            isProcessing = false;
+            showCustomSnackbar(context,
+                title: 'Error',
+                subtitle: 'You are not in Office.',
+                bgColor: Colors.red.shade900,
+                icon: Icons.cancel_rounded);
+          });
+        }
+      } else {
+        debugPrint(
+            "Failed to punch attendance, Server Error: ${response.statusCode}");
+        setState(() {
+          isProcessing = false;
+        });
+      }
+    } catch (e) {
+      debugPrint("Error punching attendance: $e");
+      setState(() {
+        isProcessing = false;
+      });
+    }
+  }
+
+  String _formatTime(String? time) {
+    if (time == null || time.isEmpty) return '00:00 AM';
+    try {
+      final parsedTime = DateFormat('HH:mm:ss').parse(time);
+      return DateFormat('hh:mm a').format(parsedTime);
+    } catch (e) {
+      return '00:00 AM';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        // Check-in/Check-out times card with shimmer
+        isLoading
+            ? _buildAttendanceTimesShimmer()
+            : Card(
+          color: Colors.white,
+          elevation: 0.2,
+          child: Column(
+            children: [
+              _buildAttendanceRow(Icons.info_outline_sharp, 'Checked IN:',
+                  inTime, Colors.green.shade900),
+              _buildAttendanceRow(Icons.info_outline_sharp,
+                  'Checked OUT:', outTime, Colors.red.shade900),
+            ],
+          ),
+        ),
+
+        // Attendance button card with shimmer
+        Padding(
+          padding: EdgeInsets.only(top: 16.0.w, bottom: 16.0.w),
+          child: isLoading
+              ? _buildAttendanceButtonShimmer()
+              : Card(
+            color: Colors.white,
+            elevation: 0.2,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.all(8.0.w),
+                      child: Card(
+                        color: const Color.fromRGBO(155, 102, 252, 1.0),
+                        child: IconButton(
+                          icon: Icon(
+                            Icons.event_note_rounded,
+                            color: Colors.white,
+                            size: 26.w,
+                          ),
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                const AttendanceLogs(),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: 5.w),
+                    Text(
+                      "Attendance",
+                      style: TextStyle(
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 0.5),
+                    ),
+                  ],
+                ),
+                Padding(
+                  padding: EdgeInsets.all(8.0.w),
+                  child: GestureDetector(
+                    onTap: isProcessing ? null : punchAttendance,
+                    child: isProcessing
+                        ? const ProgressCircle()
+                        : Icon(
+                      Icons.fingerprint,
+                      size: 60.w,
+                      color: isCheckedIn
+                          ? Colors.green
+                          : Colors.red,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAttendanceTimesShimmer() {
+    return Card(
+      color: Colors.white,
+      elevation: 0.2,
+      child: Column(
+        children: [
+          _buildAttendanceRowShimmer(),
+          _buildAttendanceRowShimmer(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAttendanceRowShimmer() {
+    return Padding(
+      padding: EdgeInsets.all(8.0.w),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Shimmer.fromColors(
+            baseColor: const Color(0xffEAEBEB).withValues(alpha: 0.9),
+            highlightColor: const Color(0xffF8F8F8),
+            child: Row(
+              children: [
+                Container(
+                  width: 14.w,
+                  height: 14.w,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white,
+                  ),
+                ),
+                SizedBox(width: 5.w),
+                Container(
+                  width: 100.w,
+                  height: 14.h,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(8.0.r),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Shimmer.fromColors(
+            baseColor: const Color(0xffEAEBEB).withValues(alpha: 0.9),
+            highlightColor: const Color(0xffF8F8F8),
+            child: Padding(
+              padding: EdgeInsets.all(8.0.w),
+              child: Container(
+                width: 70.w,
+                height: 14.h,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(8.0.r),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAttendanceButtonShimmer() {
+    return Card(
+      color: Colors.white,
+      elevation: 0.2,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            children: [
+              Padding(
+                padding: EdgeInsets.all(8.0.w),
+                child: Shimmer.fromColors(
+                  baseColor: const Color(0xffEAEBEB).withValues(alpha: 0.9),
+                  highlightColor: const Color(0xffF8F8F8),
+                  child: Card(
+                    color: Colors.white,
+                    child: Container(
+                      width: 42.w,
+                      height: 42.w,
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(width: 5.w),
+              Shimmer.fromColors(
+                baseColor: const Color(0xffEAEBEB).withValues(alpha: 0.9),
+                highlightColor: const Color(0xffF8F8F8),
+                child: Container(
+                  width: 90.w,
+                  height: 14.h,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(8.0.r),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          Padding(
+            padding: EdgeInsets.all(8.0.w),
+            child: Shimmer.fromColors(
+              baseColor: const Color(0xffEAEBEB).withValues(alpha: 0.9),
+              highlightColor: const Color(0xffF8F8F8),
+              child: Container(
+                width: 60.w,
+                height: 60.w,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAttendanceRow(
+      IconData icon, String label, String time, Color color) {
+    return Padding(
+      padding: EdgeInsets.all(8.0.w),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            children: [
+              Icon(icon, color: color, size: 14.w),
+              SizedBox(width: 5.w),
+              Text(label,
+                  style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14.sp,
+                      letterSpacing: 0.5)),
+            ],
+          ),
+          Padding(
+            padding: EdgeInsets.all(8.0.w),
+            child: Text(
+              time,
+              style: TextStyle(
+                  fontSize: 14.sp, fontWeight: FontWeight.bold, color: color),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
