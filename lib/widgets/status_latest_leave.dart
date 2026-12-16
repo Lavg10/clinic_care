@@ -98,61 +98,61 @@ class LatestLeaveState extends State<LatestLeave> {
             dateDisplay =
                 '${formatDate(startDateRaw)} - ${formatDate(endDateRaw)}';
           }
-          return Padding(
-            padding: EdgeInsets.all(8.0.w),
-            child: Card(
-              color: Colors.white,
-              surfaceTintColor: const Color.fromRGBO(242, 242, 242, 1.0),
-              elevation: 0.2,
-              child: ListTile(
-                title: Text(
-                  formatDays(days),
-                  style: TextStyle(
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.grey.shade600), // example font size
-                ),
+          return Card(
+            color: Colors.white,
+            surfaceTintColor: Colors.white,
+            elevation: 0,
+            margin: EdgeInsets.zero,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14.r),
+              side: BorderSide(color: Colors.grey.shade200),
+            ),
+            child: ListTile(
+              contentPadding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 4.h),
+              title: Text(
+                formatDays(days),
+                style: TextStyle(
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.grey.shade600),
+              ),
                 subtitle: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       dateDisplay,
                       style: TextStyle(
-                          fontSize: 16.sp,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black),
+                          fontSize: 15.sp,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.black87),
                     ),
-                    SizedBox(
-                      height: 2.h,
-                    ),
+                    SizedBox(height: 4.h),
                     Text(
                       reason,
                       style: TextStyle(
                           fontSize: 12.sp,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.grey.shade800),
+                          fontWeight: FontWeight.w500,
+                          color: Colors.grey.shade700),
                     ),
                   ],
                 ),
                 trailing: Container(
-                  padding:
-                      EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+                  padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
                   decoration: BoxDecoration(
-                    color: getStatusColor(status).withAlpha(25),
-                    borderRadius: BorderRadius.circular(12.r),
+                    color: getStatusColor(status).withAlpha(22),
+                    borderRadius: BorderRadius.circular(20.r),
                   ),
                   child: Text(
                     status,
                     style: TextStyle(
                       color: getStatusColor(status),
                       fontWeight: FontWeight.w600,
-                      fontSize: 14.sp,
+                      fontSize: 12.sp,
                     ),
                   ),
                 ),
               ),
-            ),
-          );
+            );
         }
       },
     );

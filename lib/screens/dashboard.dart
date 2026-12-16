@@ -258,29 +258,43 @@ class DashboardState extends State<Dashboard> {
 
     return RefreshIndicator(
       onRefresh: _refreshDashboard,
+      color: const Color.fromRGBO(155, 102, 252, 1.0),
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 20.h),
         children: [
-          // Show employee chart for admin roles, leave chart for others
-          Padding(
-            padding: EdgeInsets.all(8.0.w),
-            child: showLogIcon
-                ? EmployeeChartWidget(key: _employeeChartKey)
-                : LeaveChart(key: _leaveChartKey),
-          ),
-
+          _sectionTitle('Overview'),
+          SizedBox(height: 8.h),
+          showLogIcon
+              ? EmployeeChartWidget(key: _employeeChartKey)
+              : LeaveChart(key: _leaveChartKey),
+          SizedBox(height: 16.h),
+          _sectionTitle('Latest Leave'),
+          SizedBox(height: 8.h),
           LatestLeave(key: _latestLeaveKey),
-
-          Padding(
-            padding: EdgeInsets.all(8.0.w),
-            child: const DashMenu(employeeID: ''),
-          ),
-
-          Padding(
-            padding: EdgeInsets.all(8.0.w),
-            child: BiometricTrack(key: _biometricTrackKey),
-          ),
+          SizedBox(height: 16.h),
+          _sectionTitle('Quick Actions'),
+          SizedBox(height: 8.h),
+          const DashMenu(employeeID: ''),
+          SizedBox(height: 16.h),
+          _sectionTitle('Attendance'),
+          SizedBox(height: 8.h),
+          BiometricTrack(key: _biometricTrackKey),
         ],
+      ),
+    );
+  }
+
+  Widget _sectionTitle(String title) {
+    return Padding(
+      padding: EdgeInsets.only(left: 2.w),
+      child: Text(
+        title,
+        style: TextStyle(
+          fontSize: 15.sp,
+          fontWeight: FontWeight.w700,
+          color: const Color(0xFF1F2937),
+        ),
       ),
     );
   }

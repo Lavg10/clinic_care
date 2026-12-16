@@ -11,62 +11,57 @@ class DashMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      child: Card(
-        //surfaceTintColor: Color.fromRGBO(242, 242, 242, 1.0),
-        color: Colors.white,
-        surfaceTintColor: Colors.white,
-        elevation: 0.2,
-        child: Padding(
-          padding: EdgeInsets.all(4.0.w),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  CircularIconButton(
-                    iconData: Icons.email_rounded,
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) =>
-                              ApplyLeave(employeeID: employeeID),
-                        ),
-                      );
-                    },
-                    buttonText: 'Apply',
+    return Card(
+      color: Colors.white,
+      surfaceTintColor: Colors.white,
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14.r),
+        side: BorderSide(color: Colors.grey.shade200),
+      ),
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 14.h),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: [
+            CircularIconButton(
+              iconData: Icons.add_circle_outline_rounded,
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => ApplyLeave(employeeID: employeeID),
                   ),
-                  CircularIconButton(
-                    iconData: Icons.history_rounded,
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const HistoryLeave(),
-                        ),
-                      );
-                    },
-                    buttonText: 'History',
+                );
+              },
+              buttonText: 'Apply',
+            ),
+            CircularIconButton(
+              iconData: Icons.history_rounded,
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const HistoryLeave(),
                   ),
-                  CircularIconButton(
-                    iconData: Icons.calendar_month_rounded,
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const Calendar(),
-                        ),
-                      );
-                    },
-                    buttonText: 'Calendar',
+                );
+              },
+              buttonText: 'History',
+            ),
+            CircularIconButton(
+              iconData: Icons.calendar_month_rounded,
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const Calendar(),
                   ),
-                ],
-              ),
-              SizedBox(height: 10.h),
-            ],
-          ),
+                );
+              },
+              buttonText: 'Calendar',
+            ),
+          ],
         ),
       ),
     );

@@ -1,16 +1,15 @@
+﻿import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:intl/intl.dart';
 import 'package:clinic_care/provider/apply_leave.dart';
 import 'package:clinic_care/provider/login_provider.dart';
 import 'package:clinic_care/screens/dashboard.dart';
-import 'package:clinic_care/services/constants.dart';
 import 'package:clinic_care/widgets/appbar.dart';
-import 'package:clinic_care/widgets/progress_circle.dart';
 import 'package:clinic_care/widgets/snackbar.dart';
 import 'package:provider/provider.dart';
 import 'package:image_picker/image_picker.dart';
-import 'dart:io';
 
 class ApplyLeave extends StatefulWidget {
   final String employeeID;
@@ -27,12 +26,9 @@ class ApplyLeaveState extends State<ApplyLeave> {
   String _selectedReason = 'Casual';
   String _selectedLeaveType = 'Full Day';
   bool _isLoading = false;
-  //change this
   bool isApplySuccessful = true;
-  // Getter method to access isApplySuccessful
   bool get getIsApplySuccessful => isApplySuccessful;
   final TextEditingController _reasonController = TextEditingController();
-  // Setter method to update isApplySuccessful
   set setIsApplySuccessful(bool value) {
     isApplySuccessful = value;
   }
@@ -46,27 +42,22 @@ class ApplyLeaveState extends State<ApplyLeave> {
   String _leaveTypeDay = '';
   String _leaveTypeId = '';
 
-  // Image attachment variables
   File? _selectedImage;
   final ImagePicker _picker = ImagePicker();
 
-  // Maximum file size in bytes (5MB = 5 * 1024 * 1024 bytes)
   static const int maxFileSizeBytes = 1 * 1024 * 1024;
 
-  // Method to check file size
   bool _isFileSizeValid(File file) {
     final fileSizeBytes = file.lengthSync();
     return fileSizeBytes <= maxFileSizeBytes;
   }
 
-  // Method to format file size for display
   String _formatFileSize(int bytes) {
     if (bytes < 1024) return '$bytes B';
     if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
     return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
   }
 
-  //todo blank select date
   void _selectStartDate(BuildContext context) async {
     final DateTime? picked = await showDatePicker(
       context: context,
@@ -77,7 +68,7 @@ class ApplyLeaveState extends State<ApplyLeave> {
     if (picked != null) {
       setState(() {
         _startDate = picked;
-        _endDate = null; // Clear end date when start date changes
+        _endDate = null;
       });
     }
   }
@@ -106,7 +97,6 @@ class ApplyLeaveState extends State<ApplyLeave> {
     }
   }
 
-  // Method to pick image from gallery or camera with size validation
   Future<void> _pickImage() async {
     showModalBottomSheet(
       context: context,
@@ -115,7 +105,6 @@ class ApplyLeaveState extends State<ApplyLeave> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Gallery Option
               ListTile(
                 leading: const Icon(Icons.photo_library),
                 title: const Text('Gallery'),
@@ -134,7 +123,6 @@ class ApplyLeaveState extends State<ApplyLeave> {
                         _selectedImage = imageFile;
                       });
                     } else {
-                      final fileSize = _formatFileSize(imageFile.lengthSync());
                       showCustomSnackbar(
                         context,
                         title: 'Oops',
@@ -146,8 +134,6 @@ class ApplyLeaveState extends State<ApplyLeave> {
                   }
                 },
               ),
-
-              ///Todo: fix camera on ios add permission on plist
               if (!Platform.isIOS)
                 ListTile(
                   leading: const Icon(Icons.camera_alt),
@@ -167,8 +153,6 @@ class ApplyLeaveState extends State<ApplyLeave> {
                           _selectedImage = imageFile;
                         });
                       } else {
-                        final fileSize =
-                            _formatFileSize(imageFile.lengthSync());
                         showCustomSnackbar(
                           context,
                           title: 'Oops',
@@ -180,8 +164,6 @@ class ApplyLeaveState extends State<ApplyLeave> {
                     }
                   },
                 ),
-
-              // Remove Image Option
               if (_selectedImage != null)
                 ListTile(
                   leading: const Icon(Icons.delete, color: Colors.red),
@@ -235,10 +217,8 @@ class ApplyLeaveState extends State<ApplyLeave> {
 
   String formatDays(dynamic dayValue) {
     if (dayValue == null) return 'N/A';
-
     final dayDouble = double.tryParse(dayValue.toString());
     if (dayDouble == null) return 'N/A';
-
     if (dayDouble == 0.5) {
       return 'Half Day Application';
     } else if (dayDouble == 1) {
@@ -255,7 +235,7 @@ class ApplyLeaveState extends State<ApplyLeave> {
     if (dateStr == null) return 'N/A';
     try {
       final date = DateTime.parse(dateStr);
-      return DateFormat('EEE, d MMMM').format(date); // Example: Wed, 13 March
+      return DateFormat('EEE, d MMMM').format(date);
     } catch (e) {
       return 'Invalid Date';
     }
@@ -275,613 +255,503 @@ class ApplyLeaveState extends State<ApplyLeave> {
           Navigator.pop(context);
         },
       ),
-      backgroundColor: Colors.white,
-      body: Padding(
-        padding: EdgeInsets.all(20.0.w),
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Card(
-                color: Colors.white,
-                surfaceTintColor: const Color.fromRGBO(242, 242, 242, 1.0),
-                elevation: 0.2,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Padding(
-                      padding: EdgeInsets.all(8.0.w),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            "Start Date :",
-                            style: TextStyle(
-                                fontSize: 14.sp, fontWeight: FontWeight.bold),
-                          ),
-                          InkWell(
-                            onTap: () => _selectStartDate(context),
-                            child: Padding(
-                              padding: EdgeInsets.all(8.0.w),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    Icons.calendar_month,
-                                    color: Colors.green.shade900,
-                                    size: 18.w,
-                                  ),
-                                  SizedBox(width: 8.w),
-                                  Text(
-                                    _startDate != null
-                                        ? DateFormat('yyyy-MM-dd')
-                                            .format(_startDate!)
-                                        : 'YYYY-MM-DD',
-                                    style: TextStyle(
-                                      fontSize: 14.sp,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Padding(
-                      padding: EdgeInsets.all(8.0.w),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            "End Date :",
-                            style: TextStyle(
-                                fontSize: 14.sp, fontWeight: FontWeight.bold),
-                          ),
-                          InkWell(
-                            onTap: () => _selectEndDate(context),
-                            child: Padding(
-                              padding: EdgeInsets.all(8.0.w),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    Icons.calendar_month,
-                                    color: Colors.red.shade900,
-                                    size: 18.w,
-                                  ),
-                                  SizedBox(width: 8.w),
-                                  Text(
-                                    _endDate != null
-                                        ? DateFormat('yyyy-MM-dd')
-                                            .format(_endDate!)
-                                        : 'YYYY-MM-DD',
-                                    style: TextStyle(
-                                      fontSize: 14.sp,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+      backgroundColor: const Color(0xFFF7F7FB),
+      body: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            _buildSection(
+              title: 'Leave Period',
+              child: Column(
+                children: [
+                  _buildDateRow(
+                    label: 'Start Date',
+                    value: _startDate != null
+                        ? DateFormat('yyyy-MM-dd').format(_startDate!)
+                        : 'Select date',
+                    icon: Icons.calendar_today_rounded,
+                    iconColor: Colors.green.shade700,
+                    onTap: () => _selectStartDate(context),
+                    isPlaceholder: _startDate == null,
+                  ),
+                  SizedBox(height: 10.h),
+                  _buildDateRow(
+                    label: 'End Date',
+                    value: _endDate != null
+                        ? DateFormat('yyyy-MM-dd').format(_endDate!)
+                        : 'Select date',
+                    icon: Icons.event_rounded,
+                    iconColor: Colors.red.shade700,
+                    onTap: () => _selectEndDate(context),
+                    isPlaceholder: _endDate == null,
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(height: 14.h),
+            _buildSection(
+              title: 'Leave Details',
+              child: Column(
+                children: [
+                  _buildInfoRow('Total Days', daysSelected > 0 ? '$daysSelected day${daysSelected == 1 ? '' : 's'}' : '-'),
+                  SizedBox(height: 12.h),
+                  _buildDropdownRow(
+                    label: 'Leave Type',
+                    value: _selectedReason,
+                    items: _reasons,
+                    onChanged: (newValue) {
+                      setState(() {
+                        _selectedReason = newValue!;
+                      });
+                    },
+                  ),
+                  if (daysSelected == 1) ...[
+                    SizedBox(height: 12.h),
+                    _buildDropdownRow(
+                      label: 'Day Type',
+                      value: _selectedLeaveType,
+                      items: _leaveTypes,
+                      onChanged: (newValue) {
+                        setState(() {
+                          _selectedLeaveType = newValue!;
+                        });
+                      },
                     ),
                   ],
-                ),
+                ],
               ),
-              SizedBox(height: 20.h),
-              Card(
-                color: Colors.white,
-                surfaceTintColor: const Color.fromRGBO(242, 242, 242, 1.0),
-                elevation: 0.2,
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(8.0.w, 18.0.h, 8.0.w, 18.0.h),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Days: ',
-                        style: TextStyle(
-                            fontSize: 14.sp, fontWeight: FontWeight.bold),
-                      ),
-                      Text(
-                        '$daysSelected',
-                        style: TextStyle(
-                            fontSize: 14.sp,
-                            color: Colors.grey.shade700,
-                            fontWeight: FontWeight.bold),
-                      ),
-                    ],
+            ),
+            SizedBox(height: 14.h),
+            _buildSection(
+              title: 'Reason',
+              child: TextField(
+                controller: _reasonController,
+                maxLines: 4,
+                keyboardType: TextInputType.multiline,
+                decoration: InputDecoration(
+                  hintText: 'Write your reason here',
+                  hintStyle: TextStyle(fontSize: 13.sp, color: Colors.grey.shade500),
+                  filled: true,
+                  fillColor: Colors.grey.shade50,
+                  contentPadding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10.r),
+                    borderSide: BorderSide(color: Colors.grey.shade300),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10.r),
+                    borderSide: BorderSide(color: Colors.grey.shade300),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10.r),
+                    borderSide: const BorderSide(color: Color.fromRGBO(155, 102, 252, 1.0)),
                   ),
                 ),
               ),
-              SizedBox(height: 20.h),
-              Card(
-                color: Colors.white,
-                surfaceTintColor: const Color.fromRGBO(242, 242, 242, 1.0),
-                elevation: 0.2,
-                child: Padding(
-                  padding: EdgeInsets.all(8.0.w),
-                  child: Row(
+            ),
+            SizedBox(height: 14.h),
+            _buildSection(
+              title: 'Attachment',
+              subtitle: 'Required, max 1MB',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
                       Expanded(
                         child: Text(
-                          'Type :',
+                          _selectedImage != null ? 'Image selected' : 'No image selected',
                           style: TextStyle(
-                              fontSize: 14.sp, fontWeight: FontWeight.bold),
+                            fontSize: 13.sp,
+                            color: _selectedImage != null ? Colors.green.shade700 : Colors.grey.shade600,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
-                      DropdownButton<String>(
-                        value: _selectedReason,
-                        dropdownColor: Colors.grey.shade100,
-                        borderRadius: BorderRadius.circular(8.r),
-                        onChanged: (newValue) {
-                          setState(() {
-                            _selectedReason = newValue!;
-                          });
-                        },
-                        items: _reasons
-                            .map<DropdownMenuItem<String>>((String value) {
-                          return DropdownMenuItem<String>(
-                            value: value,
-                            child: Text(
-                              value,
-                              style: TextStyle(fontSize: 14.sp),
-                            ),
-                          );
-                        }).toList(),
+                      ElevatedButton.icon(
+                        onPressed: _pickImage,
+                        icon: Icon(
+                          _selectedImage != null ? Icons.edit_outlined : Icons.attach_file_rounded,
+                          size: 18.w,
+                        ),
+                        label: Text(_selectedImage != null ? 'Change' : 'Attach'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color.fromRGBO(155, 102, 252, 1.0),
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
+                          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+                        ),
                       ),
                     ],
                   ),
-                ),
-              ),
-              // if (_startDate.isAtSameMomentAs(_endDate))
-              if (daysSelected == 1)
-                Column(
-                  children: [
-                    SizedBox(height: 20.h),
-                    Card(
-                      color: Colors.white,
-                      surfaceTintColor:
-                          const Color.fromRGBO(242, 242, 242, 1.0),
-                      elevation: 0.2,
-                      child: Padding(
-                        padding: EdgeInsets.all(8.0.w),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                'Day Type:',
-                                style: TextStyle(
-                                    fontSize: 14.sp,
-                                    fontWeight: FontWeight.bold),
-                              ),
-                            ),
-                            DropdownButton<String>(
-                              value: _selectedLeaveType,
-                              dropdownColor: Colors.grey.shade100,
-                              borderRadius: BorderRadius.circular(8.r),
-                              onChanged: (newValue) {
-                                setState(() {
-                                  _selectedLeaveType = newValue!;
-                                });
-                              },
-                              items: _leaveTypes.map<DropdownMenuItem<String>>(
-                                  (String value) {
-                                return DropdownMenuItem<String>(
-                                  value: value,
-                                  child: Text(
-                                    value,
-                                    style: TextStyle(fontSize: 14.sp),
-                                  ),
-                                );
-                              }).toList(),
-                            ),
-                          ],
+                  SizedBox(height: 10.h),
+                  if (_selectedImage != null) ...[
+                    GestureDetector(
+                      onTap: () => _showImageViewer(_selectedImage!),
+                      child: Container(
+                        width: double.infinity,
+                        height: 180.h,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(10.r),
+                          border: Border.all(color: Colors.grey.shade300),
+                          color: Colors.grey.shade50,
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(10.r),
+                          child: Image.file(
+                            _selectedImage!,
+                            fit: BoxFit.cover,
+                          ),
                         ),
                       ),
                     ),
-                  ],
-                ),
-              SizedBox(height: 20.h),
-              // Reason TextField
-              Padding(
-                padding: EdgeInsets.all(4.0.w),
-                child: TextField(
-                  controller: _reasonController,
-                  maxLines: null,
-                  keyboardType: TextInputType.multiline,
-                  decoration: InputDecoration(
-                    labelText: "Reason",
-                    labelStyle: TextStyle(fontSize: 14.sp),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8.r),
-                    ),
-                    contentPadding:
-                        EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
-                  ),
-                ),
-              ),
-              SizedBox(height: 20.h),
-              // Image Attachment Section with size limit info and required indicator
-              Card(
-                color: Colors.white,
-                surfaceTintColor: const Color.fromRGBO(242, 242, 242, 1.0),
-                elevation: 0.2,
-                child: Padding(
-                  padding: EdgeInsets.all(12.0.w),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Attachment:',
-                                style: TextStyle(
-                                    fontSize: 14.sp,
-                                    fontWeight: FontWeight.bold),
-                              ),
-                              Text(
-                                'Max size: 1MB',
-                                style: TextStyle(
-                                    fontSize: 10.sp,
-                                    color: Colors.grey.shade600,
-                                    fontWeight: FontWeight.bold),
-                              ),
-                            ],
+                    SizedBox(height: 8.h),
+                    Row(
+                      children: [
+                        Icon(Icons.check_circle, color: Colors.green.shade700, size: 16.w),
+                        SizedBox(width: 6.w),
+                        Expanded(
+                          child: Text(
+                            'Size: ${_formatFileSize(_selectedImage!.lengthSync())}',
+                            style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade700),
                           ),
-                          ElevatedButton.icon(
-                            onPressed: _pickImage,
-                            icon: Icon(
-                              _selectedImage != null
-                                  ? Icons.edit
-                                  : Icons.attach_file,
-                              size: 18.w,
-                              color: Colors.white,
-                            ),
-                            label: Text(
-                              _selectedImage != null ? 'Edit' : 'Attach',
-                              style: TextStyle(
-                                  fontSize: 12.sp,
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold),
-                            ),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor:
-                                  ApiEndpoints.nccsColor, // Text color
-                              shape: RoundedRectangleBorder(
-                                borderRadius:
-                                    BorderRadius.circular(6.r), // Border radius
-                              ),
-                            ),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            setState(() {
+                              _selectedImage = null;
+                            });
+                          },
+                          child: Text('Remove', style: TextStyle(color: Colors.red.shade700, fontSize: 12.sp)),
+                        ),
+                      ],
+                    ),
+                  ] else
+                    Container(
+                      width: double.infinity,
+                      padding: EdgeInsets.symmetric(vertical: 22.h),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(10.r),
+                        border: Border.all(color: Colors.grey.shade300),
+                        color: Colors.grey.shade50,
+                      ),
+                      child: Column(
+                        children: [
+                          Icon(Icons.cloud_upload_outlined, size: 28.w, color: Colors.grey.shade500),
+                          SizedBox(height: 6.h),
+                          Text(
+                            'Attach supporting image',
+                            style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600),
                           ),
                         ],
                       ),
-                      if (_selectedImage != null) ...[
-                        SizedBox(height: 10.h),
-                        GestureDetector(
-                          onTap: () => _showImageViewer(_selectedImage!),
-                          child: Container(
-                            width: double.infinity,
-                            height: 200.h,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(8.r),
-                              border: Border.all(color: Colors.grey.shade300),
-                            ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(8.r),
-                              child: Image.file(
-                                _selectedImage!,
-                                fit: BoxFit.contain,
-                              ),
-                            ),
-                          ),
-                        ),
-                        SizedBox(height: 8.h),
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.check_circle,
-                              color: Colors.green,
-                              size: 16.w,
-                            ),
-                            SizedBox(width: 4.w),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Image attached successfully',
-                                    style: TextStyle(
-                                      fontSize: 12.sp,
-                                      color: Colors.green.shade700,
-                                    ),
-                                  ),
-                                  Text(
-                                    'Size: ${_formatFileSize(_selectedImage!.lengthSync())}',
-                                    style: TextStyle(
-                                      fontSize: 10.sp,
-                                      color: Colors.grey.shade600,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            TextButton.icon(
-                              onPressed: () {
-                                setState(() {
-                                  _selectedImage = null;
-                                });
-                              },
-                              icon: Icon(Icons.delete_forever_outlined,
-                                  color: Colors.red, size: 18.w),
-                              label: const SizedBox
-                                  .shrink(), // hides the text portion
-                              style: TextButton.styleFrom(
-                                minimumSize: Size(
-                                    0, 36.h), // keep a reasonable tap target
-                                padding: EdgeInsets.zero,
-                              ),
-                            )
-                          ],
-                        ),
-                      ] else ...[
-                        SizedBox(height: 10.h),
-                        Container(
-                          width: double.infinity,
-                          height: 80.h,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(8.r),
-                            border: Border.all(
-                              color: Colors.grey
-                                  .shade600, // Changed to red to indicate required
-                              style: BorderStyle.solid,
-                            ),
-                          ),
-                          child: Center(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.image_outlined,
-                                  size: 24.w,
-                                  color: Colors.grey.shade300, // Changed to red
-                                ),
-                                SizedBox(height: 4.h),
-                                Text(
-                                  'No image selected',
-                                  style: TextStyle(
-                                    fontSize: 12.sp,
-                                    color:
-                                        Colors.grey.shade600, // Changed to red
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
+                    ),
+                ],
               ),
-              SizedBox(height: 20.h),
-              Center(
-                child: _isLoading
-                    ? const ProgressCircle()
-                    : ElevatedButton(
-                        // Replace the onPressed logic in your ElevatedButton with this:
-                        onPressed: () async {
-                          setState(() {
-                            _isLoading = true;
-                          });
+            ),
+            SizedBox(height: 20.h),
+            SizedBox(
+              width: double.infinity,
+              height: 48.h,
+              child: ElevatedButton(
+                onPressed: _isLoading
+                    ? null
+                    : () async {
+                        setState(() {
+                          _isLoading = true;
+                        });
 
-                          // Validate dates
-                          if (_startDate == null || _endDate == null) {
-                            print('date');
-                            showCustomSnackbar(context,
-                                title: 'Empty Field',
-                                subtitle: 'Date cannot be empty.',
-                                bgColor: Colors.red.shade900,
-                                icon: Icons.warning_amber_rounded);
-                            setState(() {
-                              _isLoading = false;
-                            });
-                            return;
-                          }
-
-                          // Validate reason
-                          if (_reasonController.text.trim().isEmpty) {
-                            print('reason');
-                            showCustomSnackbar(context,
-                                title: 'Empty Field',
-                                subtitle: 'Reason cannot be empty.',
-                                bgColor: Colors.red.shade900,
-                                icon: Icons.warning_amber_rounded);
-                            setState(() {
-                              _isLoading = false;
-                            });
-                            return;
-                          }
-
-                          // Validate attachment - REQUIRED
-                          if (_selectedImage == null) {
-                            print('attachment');
-                            showCustomSnackbar(context,
-                                title: 'Empty Field',
-                                subtitle: 'Attachment cannot be empty.',
-                                bgColor: Colors.red.shade900,
-                                icon: Icons.attachment_outlined);
-                            setState(() {
-                              _isLoading = false;
-                            });
-                            return;
-                          }
-
-                          final authProvider = Provider.of<LoginProvider>(
-                              context,
-                              listen: false);
-                          final userData = authProvider.userData;
-                          debugPrint('userData is $userData');
-
-                          if (userData != null &&
-                              userData['Employee'] != null) {
-                            _employeeID =
-                                userData['Employee']['employee_id'] ?? '';
-                            debugPrint('Employee ID: $_employeeID');
-                          } else {
-                            setState(() {
-                              _isLoading = false;
-                            });
-                            debugPrint('Error: Unable to access employee_id');
-                            showCustomSnackbar(context,
-                                title: 'Error',
-                                subtitle: 'Server Error 500',
-                                bgColor: Colors.red.shade900,
-                                icon: Icons.cancel_rounded);
-                            return;
-                          }
-
-                          _selectedStartDate = _startDate!;
-                          _selectedEndDate = _endDate!;
-                          _requestDate = DateTime.now();
-                          _leaveTypeDay = _selectedLeaveType;
-
-                          if (_selectedLeaveType == "Half Day") {
-                            _totalLeaveDays = "0.5";
-                          } else {
-                            _totalLeaveDays = daysSelected.toString();
-                          }
-
-                          _selectedReasonText = _selectedReason;
-                          if (_selectedReasonText == 'Casual') {
-                            _leaveTypeId = '1';
-                          } else if (_selectedReasonText == 'Sick') {
-                            _leaveTypeId = '2';
-                          } else if (_selectedReasonText == 'Maternity') {
-                            _leaveTypeId = '3';
-                          } else if (_selectedReasonText == 'Unpaid') {
-                            _leaveTypeId = '4';
-                          }
-
-                          debugPrint(
-                              "THE LEAVE TYPE IN THE ELEVATED BUTTON $_leaveTypeDay");
-                          debugPrint('ApplyLeaveService('
-                              'startDate = ${DateFormat('yyyy-MM-dd').format(_selectedStartDate)}, '
-                              'endDate = ${DateFormat('yyyy-MM-dd').format(_selectedEndDate)}, '
-                              'reason = ${_reasonController.text}, '
-                              'employeeID = $_employeeID, '
-                              'leaveTypeDay = $_leaveTypeDay, '
-                              'requestDate = ${DateFormat('yyyy-MM-dd').format(_requestDate)}, '
-                              'totalLeaveDays = $_totalLeaveDays, '
-                              'leaveTypeId = $_leaveTypeId, '
-                              'attachmentFile = ${_selectedImage!.path}'
-                              ')');
-
-                          // Since we've already validated that _selectedImage is not null,
-                          // we can safely pass it to the service
-                          ApplyLeaveService service = ApplyLeaveService(
-                            startDate: DateFormat('yyyy-MM-dd')
-                                .format(_selectedStartDate),
-                            endDate: DateFormat('yyyy-MM-dd')
-                                .format(_selectedEndDate),
-                            reason: _reasonController.text,
-                            employeeID: _employeeID,
-                            requestDate:
-                                DateFormat('yyyy-MM-dd').format(_requestDate),
-                            totalLeaveDays: _totalLeaveDays,
-                            leaveTypeId: _leaveTypeId,
-                            leaveTypeDay: _leaveTypeDay,
-                            attachmentFile:
-                                _selectedImage!, // Now guaranteed to be non-null
-                          );
-
-                          String applyResponse =
-                              await service.leaveApply(context);
-                          debugPrint('Apply Response: $applyResponse');
-
+                        if (_startDate == null || _endDate == null) {
+                          showCustomSnackbar(context,
+                              title: 'Empty Field',
+                              subtitle: 'Date cannot be empty.',
+                              bgColor: Colors.red.shade900,
+                              icon: Icons.warning_amber_rounded);
                           setState(() {
                             _isLoading = false;
                           });
+                          return;
+                        }
 
-                          if (applyResponse == "1") {
-                            debugPrint('SENT');
-                            debugPrint(
-                                '------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------');
-                            showCustomSnackbar(context,
-                                title: 'Success',
-                                subtitle: 'Application sent successfully.',
-                                bgColor: Colors.green.shade900,
-                                icon: Icons.check_circle);
-                            Navigator.pushReplacement(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (context) => const Dashboard()),
-                            );
-                          } else {
-                            showCustomSnackbar(context,
-                                title: 'Error',
-                                subtitle: 'Try again later!',
-                                bgColor: Colors.red.shade900,
-                                icon: Icons.cancel_rounded);
-                          }
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.green, // Text color
-                          shape: RoundedRectangleBorder(
-                            borderRadius:
-                                BorderRadius.circular(6.r), // Border radius
-                          ),
-                        ),
-                        child: Text(
-                          'Apply',
-                          style: TextStyle(
-                              fontSize: 14.sp,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white),
+                        if (_reasonController.text.trim().isEmpty) {
+                          showCustomSnackbar(context,
+                              title: 'Empty Field',
+                              subtitle: 'Reason cannot be empty.',
+                              bgColor: Colors.red.shade900,
+                              icon: Icons.warning_amber_rounded);
+                          setState(() {
+                            _isLoading = false;
+                          });
+                          return;
+                        }
+
+                        if (_selectedImage == null) {
+                          showCustomSnackbar(context,
+                              title: 'Empty Field',
+                              subtitle: 'Attachment cannot be empty.',
+                              bgColor: Colors.red.shade900,
+                              icon: Icons.attachment_outlined);
+                          setState(() {
+                            _isLoading = false;
+                          });
+                          return;
+                        }
+
+                        final authProvider =
+                            Provider.of<LoginProvider>(context, listen: false);
+                        final userData = authProvider.userData;
+                        debugPrint('userData is $userData');
+
+                        if (userData != null && userData['Employee'] != null) {
+                          _employeeID = userData['Employee']['employee_id'] ?? '';
+                          debugPrint('Employee ID: $_employeeID');
+                        } else {
+                          setState(() {
+                            _isLoading = false;
+                          });
+                          debugPrint('Error: Unable to access employee_id');
+                          showCustomSnackbar(context,
+                              title: 'Error',
+                              subtitle: 'Server Error 500',
+                              bgColor: Colors.red.shade900,
+                              icon: Icons.cancel_rounded);
+                          return;
+                        }
+
+                        _selectedStartDate = _startDate!;
+                        _selectedEndDate = _endDate!;
+                        _requestDate = DateTime.now();
+                        _leaveTypeDay = _selectedLeaveType;
+
+                        if (_selectedLeaveType == "Half Day") {
+                          _totalLeaveDays = "0.5";
+                        } else {
+                          _totalLeaveDays = daysSelected.toString();
+                        }
+
+                        _selectedReasonText = _selectedReason;
+                        if (_selectedReasonText == 'Casual') {
+                          _leaveTypeId = '1';
+                        } else if (_selectedReasonText == 'Sick') {
+                          _leaveTypeId = '2';
+                        } else if (_selectedReasonText == 'Maternity') {
+                          _leaveTypeId = '3';
+                        } else if (_selectedReasonText == 'Unpaid') {
+                          _leaveTypeId = '4';
+                        }
+
+                        debugPrint("THE LEAVE TYPE IN THE ELEVATED BUTTON $_leaveTypeDay");
+
+                        ApplyLeaveService service = ApplyLeaveService(
+                          startDate: DateFormat('yyyy-MM-dd').format(_selectedStartDate),
+                          endDate: DateFormat('yyyy-MM-dd').format(_selectedEndDate),
+                          reason: _reasonController.text,
+                          employeeID: _employeeID,
+                          requestDate: DateFormat('yyyy-MM-dd').format(_requestDate),
+                          totalLeaveDays: _totalLeaveDays,
+                          leaveTypeId: _leaveTypeId,
+                          leaveTypeDay: _leaveTypeDay,
+                          attachmentFile: _selectedImage!,
+                        );
+
+                        String applyResponse = await service.leaveApply(context);
+                        debugPrint('Apply Response: $applyResponse');
+
+                        setState(() {
+                          _isLoading = false;
+                        });
+
+                        if (applyResponse == "1") {
+                          showCustomSnackbar(context,
+                              title: 'Success',
+                              subtitle: 'Application sent successfully.',
+                              bgColor: Colors.green.shade900,
+                              icon: Icons.check_circle);
+                          Navigator.pushReplacement(
+                            context,
+                            MaterialPageRoute(builder: (context) => const Dashboard()),
+                          );
+                        } else {
+                          showCustomSnackbar(context,
+                              title: 'Error',
+                              subtitle: 'Try again later!',
+                              bgColor: Colors.red.shade900,
+                              icon: Icons.cancel_rounded);
+                        }
+                      },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color.fromRGBO(155, 102, 252, 1.0),
+                  disabledBackgroundColor: const Color.fromRGBO(155, 102, 252, 0.5),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10.r),
+                  ),
+                  elevation: 0,
+                ),
+                child: _isLoading
+                    ? SizedBox(
+                        width: 22.w,
+                        height: 22.w,
+                        child: const CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white),
+                      )
+                    : Text(
+                        'Submit Leave Application',
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
                         ),
                       ),
               ),
-              SizedBox(height: 20.h),
-              // Center(
-              //   child: Card(
-              //     color: Colors.blue.shade100,
-              //     surfaceTintColor: const Color.fromRGBO(242, 242, 242, 1.0),
-              //     elevation: 0.0,
-              //     shadowColor: Colors.purple,
-              //     child: Padding(
-              //       padding: EdgeInsets.all(8.0.w),
-              //       child: Text.rich(
-              //         TextSpan(
-              //           style: TextStyle(fontSize: 14.sp),
-              //           children: const [
-              //             TextSpan(text: 'You have '),
-              //             TextSpan(
-              //               text: '10',
-              //               style: TextStyle(fontWeight: FontWeight.bold),
-              //             ),
-              //             TextSpan(text: ' leaves remaining out of '),
-              //             TextSpan(
-              //               text: '15',
-              //               style: TextStyle(fontWeight: FontWeight.bold),
-              //             ),
-              //             TextSpan(text: ' leaves.'),
-              //           ],
-              //         ),
-              //       ),
-              //     ),
-              //   ),
-              // ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
+    );
+  }
+
+  Widget _buildSection({required String title, required Widget child, String? subtitle}) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(14.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14.r),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF1F2937),
+                  ),
+                ),
+              ),
+              if (subtitle != null)
+                Text(
+                  subtitle,
+                  style: TextStyle(fontSize: 11.sp, color: Colors.grey.shade600),
+                ),
+            ],
+          ),
+          SizedBox(height: 12.h),
+          child,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDateRow({
+    required String label,
+    required String value,
+    required IconData icon,
+    required Color iconColor,
+    required VoidCallback onTap,
+    required bool isPlaceholder,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10.r),
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
+        decoration: BoxDecoration(
+          color: Colors.grey.shade50,
+          borderRadius: BorderRadius.circular(10.r),
+          border: Border.all(color: Colors.grey.shade200),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 18.sp, color: iconColor),
+            SizedBox(width: 10.w),
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600, color: const Color(0xFF374151)),
+              ),
+            ),
+            Text(
+              value,
+              style: TextStyle(
+                fontSize: 13.sp,
+                fontWeight: FontWeight.w600,
+                color: isPlaceholder ? Colors.grey.shade500 : const Color(0xFF111827),
+              ),
+            ),
+            SizedBox(width: 4.w),
+            Icon(Icons.chevron_right_rounded, size: 18.sp, color: Colors.grey.shade400),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildInfoRow(String label, String value) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(label, style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600, color: const Color(0xFF374151))),
+        Container(
+          padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+          decoration: BoxDecoration(
+            color: const Color.fromRGBO(155, 102, 252, 0.08),
+            borderRadius: BorderRadius.circular(8.r),
+          ),
+          child: Text(
+            value,
+            style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700, color: const Color.fromRGBO(155, 102, 252, 1.0)),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDropdownRow({
+    required String label,
+    required String value,
+    required List<String> items,
+    required ValueChanged<String?> onChanged,
+  }) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600, color: const Color(0xFF374151)),
+          ),
+        ),
+        Container(
+          padding: EdgeInsets.symmetric(horizontal: 10.w),
+          decoration: BoxDecoration(
+            color: Colors.grey.shade50,
+            borderRadius: BorderRadius.circular(10.r),
+            border: Border.all(color: Colors.grey.shade200),
+          ),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              value: value,
+              dropdownColor: Colors.white,
+              borderRadius: BorderRadius.circular(10.r),
+              icon: const Icon(Icons.keyboard_arrow_down_rounded),
+              style: TextStyle(fontSize: 13.sp, color: const Color(0xFF111827), fontWeight: FontWeight.w500),
+              onChanged: onChanged,
+              items: items.map<DropdownMenuItem<String>>((String item) {
+                return DropdownMenuItem<String>(
+                  value: item,
+                  child: Text(item),
+                );
+              }).toList(),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

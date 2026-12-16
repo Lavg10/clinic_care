@@ -270,78 +270,142 @@ class BiometricTrackState extends State<BiometricTrack> {
             ? _buildAttendanceTimesShimmer()
             : Card(
           color: Colors.white,
-          elevation: 0.2,
+          elevation: 0,
+          margin: EdgeInsets.zero,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14.r),
+            side: BorderSide(color: Colors.grey.shade200),
+          ),
           child: Column(
             children: [
-              _buildAttendanceRow(Icons.info_outline_sharp, 'Checked IN:',
-                  inTime, Colors.green.shade900),
-              _buildAttendanceRow(Icons.info_outline_sharp,
-                  'Checked OUT:', outTime, Colors.red.shade900),
+              _buildAttendanceRow(Icons.login_rounded, 'Checked In',
+                  inTime, Colors.green.shade700),
+              Divider(height: 1, color: Colors.grey.shade200),
+              _buildAttendanceRow(Icons.logout_rounded,
+                  'Checked Out', outTime, Colors.red.shade700),
             ],
           ),
         ),
 
-        // Attendance button card with shimmer
+        // Attendance actions card with shimmer
         Padding(
           padding: EdgeInsets.only(top: 16.0.w, bottom: 16.0.w),
           child: isLoading
               ? _buildAttendanceButtonShimmer()
               : Card(
             color: Colors.white,
-            elevation: 0.2,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    Padding(
-                      padding: EdgeInsets.all(8.0.w),
-                      child: Card(
-                        color: const Color.fromRGBO(155, 102, 252, 1.0),
-                        child: IconButton(
-                          icon: Icon(
-                            Icons.event_note_rounded,
-                            color: Colors.white,
-                            size: 26.w,
+            elevation: 0,
+            margin: EdgeInsets.zero,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14.r),
+              side: BorderSide(color: Colors.grey.shade200),
+            ),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 10.h),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12.r),
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const AttendanceLogs(),
                           ),
-                          onPressed: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) =>
-                                const AttendanceLogs(),
+                        );
+                      },
+                      child: Container(
+                        padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 10.h),
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade50,
+                          borderRadius: BorderRadius.circular(12.r),
+                          border: Border.all(color: Colors.grey.shade200),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 38.w,
+                              height: 38.w,
+                              decoration: BoxDecoration(
+                                color: const Color.fromRGBO(155, 102, 252, 1.0).withAlpha(25),
+                                borderRadius: BorderRadius.circular(10.r),
                               ),
-                            );
-                          },
+                              child: Icon(
+                                Icons.event_note_rounded,
+                                color: const Color.fromRGBO(155, 102, 252, 1.0),
+                                size: 20.sp,
+                              ),
+                            ),
+                            SizedBox(width: 10.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Attendance Logs',
+                                    style: TextStyle(
+                                      fontSize: 14.sp,
+                                      fontWeight: FontWeight.w700,
+                                      color: const Color(0xFF1F2937),
+                                    ),
+                                  ),
+                                  SizedBox(height: 2.h),
+                                  Text(
+                                    'View details',
+                                    style: TextStyle(
+                                      fontSize: 11.sp,
+                                      color: Colors.grey.shade600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Icon(Icons.chevron_right_rounded, color: Colors.grey.shade500),
+                          ],
                         ),
                       ),
                     ),
-                    SizedBox(width: 5.w),
-                    Text(
-                      "Attendance",
-                      style: TextStyle(
-                          fontSize: 14.sp,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 0.5),
-                    ),
-                  ],
-                ),
-                Padding(
-                  padding: EdgeInsets.all(8.0.w),
-                  child: GestureDetector(
+                  ),
+                  SizedBox(width: 10.w),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(12.r),
                     onTap: isProcessing ? null : punchAttendance,
-                    child: isProcessing
-                        ? const ProgressCircle()
-                        : Icon(
-                      Icons.fingerprint,
-                      size: 60.w,
-                      color: isCheckedIn
-                          ? Colors.green
-                          : Colors.red,
+                    child: Container(
+                      width: 108.w,
+                      padding: EdgeInsets.symmetric(vertical: 10.h),
+                      decoration: BoxDecoration(
+                        color: isCheckedIn ? Colors.green.shade50 : Colors.red.shade50,
+                        borderRadius: BorderRadius.circular(12.r),
+                        border: Border.all(
+                          color: isCheckedIn ? Colors.green.shade200 : Colors.red.shade200,
+                        ),
+                      ),
+                      child: isProcessing
+                          ? const Center(child: ProgressCircle())
+                          : Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.fingerprint,
+                                  size: 30.w,
+                                  color: isCheckedIn ? Colors.green.shade700 : Colors.red.shade700,
+                                ),
+                                SizedBox(height: 4.h),
+                                Text(
+                                  isCheckedIn ? 'Check Out' : 'Check In',
+                                  style: TextStyle(
+                                    fontSize: 12.sp,
+                                    fontWeight: FontWeight.w700,
+                                    color: isCheckedIn ? Colors.green.shade700 : Colors.red.shade700,
+                                  ),
+                                ),
+                              ],
+                            ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -474,27 +538,38 @@ class BiometricTrackState extends State<BiometricTrack> {
   Widget _buildAttendanceRow(
       IconData icon, String label, String time, Color color) {
     return Padding(
-      padding: EdgeInsets.all(8.0.w),
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Row(
             children: [
-              Icon(icon, color: color, size: 14.w),
-              SizedBox(width: 5.w),
-              Text(label,
-                  style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14.sp,
-                      letterSpacing: 0.5)),
+              Container(
+                width: 30.w,
+                height: 30.w,
+                decoration: BoxDecoration(
+                  color: color.withAlpha(20),
+                  borderRadius: BorderRadius.circular(8.r),
+                ),
+                child: Icon(icon, color: color, size: 16.sp),
+              ),
+              SizedBox(width: 10.w),
+              Text(
+                label,
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13.sp,
+                  color: const Color(0xFF374151),
+                ),
+              ),
             ],
           ),
-          Padding(
-            padding: EdgeInsets.all(8.0.w),
-            child: Text(
-              time,
-              style: TextStyle(
-                  fontSize: 14.sp, fontWeight: FontWeight.bold, color: color),
+          Text(
+            time,
+            style: TextStyle(
+              fontSize: 14.sp,
+              fontWeight: FontWeight.w700,
+              color: color,
             ),
           ),
         ],
