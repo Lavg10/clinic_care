@@ -1,8 +1,12 @@
-import 'dart:ui';
+﻿import 'dart:ui';
+
+import 'package:clinic_care/services/org_config_service.dart';
 
 class ApiEndpoints {
   // static String baseUrl = 'http://192.168.1.48:8001';
   static String baseUrl = 'https://lms.nccs.edu.np';
+  static String companyName = 'NCCS';
+  static String logoUrl = '';
   static const String login = '/api/login';
   static const String apiV1 = '/api/V1';
   static const String smallApiV1 = '/api/v1';
@@ -36,7 +40,17 @@ class ApiEndpoints {
   static const String attendanceStatus = '/attendance/updateStatus';
   static const String acknowledgement = '/acknowledgement';
   static const String IP = 'https://ipinfo.io/json';
-  static const Color nccsColor = Color(0xFF0D94E8);
+  static const Color nccsColor = Color.fromRGBO(45, 108, 176, 1);
+
+  // static const Color nccsColor = Color(0xFF0D94E8);
+
+  static Future<void> loadOrgConfig() async {
+    final config = await OrgConfigService.load();
+    if (config == null) return;
+    if (config.baseUrl.isNotEmpty) baseUrl = config.baseUrl;
+    if (config.companyName.isNotEmpty) companyName = config.companyName;
+    logoUrl = config.logoUrl;
+  }
 
   ///TODO: Add forgot password endpoints here
   static const String forgotPasswordSendOtp = '/forgot-password/send-otp';

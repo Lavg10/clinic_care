@@ -1,10 +1,12 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:clinic_care/provider/login_provider.dart';
 import 'package:clinic_care/screens/dashboard.dart';
 import 'package:clinic_care/screens/login_screen.dart';
+import 'package:clinic_care/screens/qr_scan_screen.dart';
 import 'package:clinic_care/screens/terms_and_conditions.dart';
+import 'package:clinic_care/services/org_config_service.dart';
 import 'package:provider/provider.dart';
 import 'package:clinic_care/services/constants.dart';
 
@@ -26,7 +28,7 @@ class _SplashScreenState extends State<SplashScreen> {
     // Start authentication check after splash delay
     Timer(const Duration(milliseconds: 1500), () {
       if (mounted && !_isNavigating) {
-        _checkLoggedInStatus();
+        _bootstrap();
       }
     });
   }
@@ -38,13 +40,28 @@ class _SplashScreenState extends State<SplashScreen> {
     precacheImage(const AssetImage("assets/lms.png"), context);
   }
 
-  Future<void> _checkLoggedInStatus() async {
+  Future<void> _bootstrap() async {
     if (_isNavigating) return;
-
     setState(() {
       _isNavigating = true;
     });
 
+    await ApiEndpoints.loadOrgConfig();
+    final org = await OrgConfigService.load();
+    if (!mounted) return;
+
+    if (org == null || org.baseUrl.isEmpty) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const OrgQrScanScreen()),
+      );
+      return;
+    }
+
+    await _checkLoggedInStatus();
+  }
+
+  Future<void> _checkLoggedInStatus() async {
     debugPrint('Checking authentication status...');
 
     try {

@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -6,13 +8,14 @@ import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:clinic_care/provider/login_provider.dart';
 import 'package:clinic_care/screens/auth/forgot_password.dart';
 import 'package:clinic_care/screens/dashboard.dart';
+import 'package:clinic_care/screens/qr_scan_screen.dart';
 import 'package:clinic_care/screens/terms_and_conditions.dart';
 import 'package:clinic_care/services/app_upgrader.dart';
+import 'package:clinic_care/services/constants.dart';
 import 'package:clinic_care/services/notification_services.dart';
+import 'package:clinic_care/services/org_config_service.dart';
 import 'package:provider/provider.dart';
 import 'package:upgrader/upgrader.dart';
-import 'dart:async';
-import 'package:clinic_care/services/constants.dart';
 
 class LoginScreen extends StatefulWidget {
   final bool showSessionExpired;
@@ -118,6 +121,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Widget _buildHeader() {
+    final company = ApiEndpoints.companyName.isNotEmpty ? ApiEndpoints.companyName : 'Clinic Care';
     return Column(
       children: [
         Container(
@@ -128,33 +132,48 @@ class _LoginScreenState extends State<LoginScreen> {
             color: ApiEndpoints.nccsColor.withValues(alpha: 0.08),
             shape: BoxShape.circle,
           ),
-          child: Image.asset(
-            'assets/lms.png',
-            fit: BoxFit.contain,
-            color: ApiEndpoints.nccsColor,
-            colorBlendMode: BlendMode.srcIn,
-            frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-              if (wasSynchronouslyLoaded) return child;
-              return AnimatedSwitcher(
-                duration: const Duration(milliseconds: 250),
-                child: frame != null
-                    ? child
-                    : Center(
-                        child: SpinKitCircle(
-                          color: ApiEndpoints.nccsColor,
-                          size: 30.w,
-                        ),
-                      ),
-              );
-            },
-            errorBuilder: (context, error, stackTrace) {
-              return Icon(
-                Icons.school_outlined,
-                color: ApiEndpoints.nccsColor,
-                size: 56.w,
-              );
-            },
-          ),
+          child: ApiEndpoints.logoUrl.isNotEmpty
+              ? ClipOval(
+                  child: Image.network(
+                    ApiEndpoints.logoUrl,
+                    fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) {
+                      return Image.asset(
+                        'assets/lms.png',
+                        fit: BoxFit.contain,
+                        color: ApiEndpoints.nccsColor,
+                        colorBlendMode: BlendMode.srcIn,
+                      );
+                    },
+                  ),
+                )
+              : Image.asset(
+                  'assets/lms.png',
+                  fit: BoxFit.contain,
+                  color: ApiEndpoints.nccsColor,
+                  colorBlendMode: BlendMode.srcIn,
+                  frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+                    if (wasSynchronouslyLoaded) return child;
+                    return AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 250),
+                      child: frame != null
+                          ? child
+                          : Center(
+                              child: SpinKitCircle(
+                                color: ApiEndpoints.nccsColor,
+                                size: 30.w,
+                              ),
+                            ),
+                    );
+                  },
+                  errorBuilder: (context, error, stackTrace) {
+                    return Icon(
+                      Icons.school_outlined,
+                      color: ApiEndpoints.nccsColor,
+                      size: 56.w,
+                    );
+                  },
+                ),
         ),
         SizedBox(height: 20.h),
         Text(
@@ -168,7 +187,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         SizedBox(height: 6.h),
         Text(
-          'Sign in to continue to Clinic Care',
+          '$company',
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 14.sp,
@@ -463,15 +482,41 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Widget _buildFooter() {
-    return Text(
-      'Powered by NCCS',
-      textAlign: TextAlign.center,
-      style: TextStyle(
-        fontSize: 12.sp,
-        color: const Color(0xFF9CA3AF),
-        fontWeight: FontWeight.w500,
-        letterSpacing: 0.3,
-      ),
+    return Column(
+      children: [
+        Text(
+          'Powered by ${ApiEndpoints.companyName.isNotEmpty ? ApiEndpoints.companyName : "NCCS"}',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 12.sp,
+            color: const Color(0xFF9CA3AF),
+            fontWeight: FontWeight.w500,
+            letterSpacing: 0.3,
+          ),
+        ),
+        SizedBox(height: 6.h),
+        IconButton(
+          tooltip: 'Scan organization QR again',
+          onPressed: _isLoading
+              ? null
+              : () async {
+                  final authProvider = Provider.of<LoginProvider>(context, listen: false);
+                  await authProvider.logout();
+                  await OrgConfigService.clear();
+                  if (!mounted) return;
+                  Navigator.pushAndRemoveUntil(
+                    context,
+                    MaterialPageRoute(builder: (_) => const OrgQrScanScreen()),
+                    (route) => false,
+                  );
+                },
+          icon: Icon(
+            Icons.qr_code_scanner_rounded,
+            color: ApiEndpoints.nccsColor,
+            size: 24.sp,
+          ),
+        ),
+      ],
     );
   }
 
