@@ -6,17 +6,20 @@ class OrgConfig {
   final String baseUrl;
   final String companyName;
   final String logoUrl;
+  final bool isActiveTermsAndConditions;
 
   const OrgConfig({
     required this.baseUrl,
     required this.companyName,
     required this.logoUrl,
+    this.isActiveTermsAndConditions = false,
   });
 
   Map<String, dynamic> toJson() => {
         'baseUrl': baseUrl,
         'companyName': companyName,
         'logoUrl': logoUrl,
+        'isActiveTermsAndConditions': isActiveTermsAndConditions,
       };
 
   factory OrgConfig.fromJson(Map<String, dynamic> json) {
@@ -24,6 +27,7 @@ class OrgConfig {
       baseUrl: (json['baseUrl'] ?? '').toString().trim(),
       companyName: (json['companyName'] ?? '').toString().trim(),
       logoUrl: (json['logoUrl'] ?? '').toString().trim(),
+      isActiveTermsAndConditions: json['isActiveTermsAndConditions'] == true,
     );
   }
 }
@@ -32,12 +36,14 @@ class OrgConfigService {
   static const String _baseUrlKey = 'org_base_url';
   static const String _companyNameKey = 'org_company_name';
   static const String _logoUrlKey = 'org_logo_url';
+  static const String _isActiveTermsKey = 'org_is_active_terms_and_conditions';
 
   static Future<void> save(OrgConfig config) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_baseUrlKey, config.baseUrl);
     await prefs.setString(_companyNameKey, config.companyName);
     await prefs.setString(_logoUrlKey, config.logoUrl);
+    await prefs.setBool(_isActiveTermsKey, config.isActiveTermsAndConditions);
   }
 
   static Future<OrgConfig?> load() async {
@@ -48,6 +54,7 @@ class OrgConfigService {
       baseUrl: baseUrl,
       companyName: (prefs.getString(_companyNameKey) ?? '').trim(),
       logoUrl: (prefs.getString(_logoUrlKey) ?? '').trim(),
+      isActiveTermsAndConditions: prefs.getBool(_isActiveTermsKey) ?? false,
     );
   }
 
@@ -56,6 +63,7 @@ class OrgConfigService {
     await prefs.remove(_baseUrlKey);
     await prefs.remove(_companyNameKey);
     await prefs.remove(_logoUrlKey);
+    await prefs.remove(_isActiveTermsKey);
   }
 
   static OrgConfig? parseQr(String raw) {
@@ -98,6 +106,9 @@ class OrgConfigService {
           baseUrl: _normalizeBaseUrl(baseUrl),
           companyName: companyName,
           logoUrl: logoUrl,
+          isActiveTermsAndConditions:
+              map['is_active_terms_and_conditions'] == true ||
+              map['isActiveTermsAndConditions'] == true,
         );
       }
     } catch (_) {}
@@ -159,7 +170,15 @@ class OrgConfigService {
       baseUrl: _normalizeBaseUrl(baseUrl),
       companyName: resolvedName,
       logoUrl: logoUrl,
+      isActiveTermsAndConditions: _parseBool(
+        pick(['isactivetermsandconditions', 'is_active_terms_and_conditions']),
+      ),
     );
+  }
+
+  static bool _parseBool(String value) {
+    final normalized = value.trim().toLowerCase();
+    return normalized == 'true' || normalized == '1' || normalized == 'yes';
   }
 
   static String _pick(Map<String, dynamic> map, List<String> keys) {

@@ -78,7 +78,7 @@ class _SplashScreenState extends State<SplashScreen> {
       if (!mounted) return;
 
       if (isLoggedIn) {
-        // Valid session - check acknowledgement status
+        // Valid session - check terms and conditions status
         await _handleAuthenticatedUser(loginProvider);
       } else {
         // No valid session
@@ -101,26 +101,28 @@ class _SplashScreenState extends State<SplashScreen> {
 
   Future<void> _handleAuthenticatedUser(LoginProvider loginProvider) async {
     try {
-      // Check acknowledgement status
-      await loginProvider.checkAcknowledgementStatus();
+      // Check terms and conditions status
+      await loginProvider.checkTermsAndConditionsStatus();
 
       if (!mounted) return;
 
-      final isAcknowledged = loginProvider.isAcknowledged ?? false;
+      final showTerms =
+          loginProvider.isActiveTermsAndConditions &&
+          !loginProvider.hasApprovedTermsAndConditions;
 
-      if (isAcknowledged) {
-        debugPrint('User acknowledged, navigating to Dashboard');
-        _navigateToDashboard();
-      } else {
-        debugPrint('User not acknowledged, navigating to Terms page');
+      if (showTerms) {
+        debugPrint('Terms not approved, navigating to Terms page');
         _navigateToTerms();
+      } else {
+        debugPrint('Terms approved or inactive, navigating to Dashboard');
+        _navigateToDashboard();
       }
     } catch (e) {
-      debugPrint('Error checking acknowledgement: $e');
+      debugPrint('Error checking terms and conditions: $e');
 
       if (!mounted) return;
 
-      // If acknowledgement check fails, assume not acknowledged
+      // If terms check fails, assume not approved
       _navigateToTerms();
     }
   }

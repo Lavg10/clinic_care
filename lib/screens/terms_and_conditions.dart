@@ -49,7 +49,7 @@ class _TermsPageState extends State<TermsPage> {
   Widget _buildPdfViewer() {
     return Consumer<LoginProvider>(
       builder: (context, loginProvider, child) {
-        final pdfUrl = loginProvider.acknowledgementPdfUrl;
+        final pdfUrl = loginProvider.termsAndConditionsUrl;
 
         if (pdfUrl == null || pdfUrl.isEmpty) {
           return const Center(
@@ -223,7 +223,7 @@ class _TermsPageState extends State<TermsPage> {
 
     try {
       final loginProvider = Provider.of<LoginProvider>(context, listen: false);
-      final success = await loginProvider.updateAcknowledgementStatus();
+      final success = await loginProvider.updateTermsAndConditionsStatus();
 
       if (!mounted) return;
 
@@ -235,7 +235,7 @@ class _TermsPageState extends State<TermsPage> {
               (route) => false,
         );
       } else {
-        _showErrorDialog('Failed to update acknowledgement. Please try again.');
+        _showErrorDialog('Failed to approve terms and conditions. Please try again.');
       }
     } catch (e) {
       debugPrint('Error accepting terms: $e');

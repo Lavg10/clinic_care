@@ -10,8 +10,8 @@ class ApiEndpoints {
   static const String login = '/api/login';
   static const String apiV1 = '/api/V1';
   static const String smallApiV1 = '/api/v1';
-  static const String userAcknowledgement =
-      '/acknowledgement/getuserAcknowledgement';
+  static const String termsAndConditionsShow = '/terms-and-conditions/show';
+  static const String termsAndConditionsUpdate = '/terms-and-conditions/update';
   static const String show = '/show';
   static const String update = '/update';
   static const String profile = '/profile';
@@ -38,7 +38,6 @@ class ApiEndpoints {
   static const String attendanceChart = '/attendance/chart';
   static const String leaveStatus = '/leave/updateStatus';
   static const String attendanceStatus = '/attendance/updateStatus';
-  static const String acknowledgement = '/acknowledgement';
   static const String IP = 'https://ipinfo.io/json';
   static const Color nccsColor = Color.fromRGBO(45, 108, 176, 1);
 

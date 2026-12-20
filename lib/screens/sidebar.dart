@@ -52,9 +52,11 @@ class _SidebarState extends State<Sidebar> {
     final token = authProvider.token;
 
     try {
+      final url = Uri.parse(
+          '${ApiEndpoints.baseUrl}${ApiEndpoints.smallApiV1}/profile/office/show');
+      debugPrint('Office fetch URL: $url');
       final response = await http.get(
-        Uri.parse(
-            '${ApiEndpoints.baseUrl}${ApiEndpoints.smallApiV1}/profile/office/show'),
+        url,
         headers: {
           'Content-Type': 'application/json',
           'Authorization': '$token',
@@ -62,10 +64,12 @@ class _SidebarState extends State<Sidebar> {
       );
 
       debugPrint("Profile fetch STATUS: ${response.statusCode}");
+      debugPrint("Profile fetch BODY: ${response.body}");
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         final office = data['office'];
+        debugPrint('Office parsed: $office');
         if (mounted) {
           setState(() {
             photo = office['photo'] ?? '';

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:clinic_care/services/constants.dart';
+import 'package:clinic_care/services/org_config_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Authentication states for better error handling
@@ -31,7 +32,7 @@ class LoginProvider extends ChangeNotifier {
   static const String _tokenKey = 'accessToken';
   static const String _userDataKey = 'userData';
   static const String _deviceKey = 'device';
-  static const String _acknowledgedKey = 'isAcknowledged';
+  static const String _termsApprovedKey = 'hasApprovedTermsAndConditions';
   static const String _rememberedUsernameKey = 'rememberedUsername';
   static const Duration _apiTimeout = Duration(seconds: 15);
 
@@ -40,8 +41,9 @@ class LoginProvider extends ChangeNotifier {
   String? errorMessage;
   Map<String, dynamic>? userData;
   bool? device;
-  bool? isAcknowledged;
-  String? acknowledgementPdfUrl;
+  bool hasApprovedTermsAndConditions = false;
+  bool isActiveTermsAndConditions = true;
+  String? termsAndConditionsUrl;
   AuthState authState = AuthState.unauthenticated;
 
   StreamSubscription? _connectivitySubscription;
@@ -70,12 +72,24 @@ class LoginProvider extends ChangeNotifier {
           .timeout(_apiTimeout);
 
       final responseData = jsonDecode(response.body);
+      debugPrint('Login response (${response.statusCode}): ${response.body}');
 
       if (response.statusCode == 200 && responseData.containsKey('data')) {
         // Extract and store data
         token = 'Bearer ${responseData['access_token']}';
         userData = responseData['data'];
         device = responseData['data']['device'];
+
+        final employee = responseData['data'] is Map
+            ? responseData['data']['Employee']
+            : null;
+        if (employee is Map) {
+          hasApprovedTermsAndConditions =
+              employee['has_approved_terms_and_conditions'] == true;
+          termsAndConditionsUrl =
+              employee['terms_and_conditions_url']?.toString();
+        }
+
         errorMessage = null;
         authState = AuthState.authenticated;
 
@@ -180,7 +194,8 @@ class LoginProvider extends ChangeNotifier {
       }
 
       device = prefs.getBool(_deviceKey);
-      isAcknowledged = prefs.getBool(_acknowledgedKey) ?? false;
+      hasApprovedTermsAndConditions =
+          prefs.getBool(_termsApprovedKey) ?? false;
 
       debugPrint('Auth data loaded successfully');
     } catch (e) {
@@ -231,7 +246,7 @@ class LoginProvider extends ChangeNotifier {
     try {
       final response = await http.get(
         Uri.parse(
-          '${ApiEndpoints.baseUrl}${ApiEndpoints.smallApiV1}${ApiEndpoints.userAcknowledgement}',
+          '${ApiEndpoints.baseUrl}${ApiEndpoints.smallApiV1}${ApiEndpoints.termsAndConditionsShow}',
         ),
         headers: {
           'Authorization': token!,
@@ -298,12 +313,22 @@ class LoginProvider extends ChangeNotifier {
     return false;
   }
 
-  /// Check acknowledgement status
-  Future<void> checkAcknowledgementStatus() async {
+  /// Check terms and conditions status
+  Future<void> checkTermsAndConditionsStatus() async {
+    final orgConfig = await OrgConfigService.load();
+    isActiveTermsAndConditions = orgConfig?.isActiveTermsAndConditions ?? true;
+
+    if (!isActiveTermsAndConditions) {
+      hasApprovedTermsAndConditions = true;
+      notifyListeners();
+      debugPrint('Terms and conditions are inactive');
+      return;
+    }
+
     final connectivityResult = await Connectivity().checkConnectivity();
 
     if (connectivityResult == ConnectivityResult.none) {
-      debugPrint('No internet connection for acknowledgement check');
+      debugPrint('No internet connection for terms and conditions check');
       _waitForInternetAndRetry();
       return;
     }
@@ -311,7 +336,7 @@ class LoginProvider extends ChangeNotifier {
     try {
       final response = await http.get(
         Uri.parse(
-          '${ApiEndpoints.baseUrl}${ApiEndpoints.smallApiV1}${ApiEndpoints.userAcknowledgement}',
+          '${ApiEndpoints.baseUrl}${ApiEndpoints.smallApiV1}${ApiEndpoints.termsAndConditionsShow}',
         ),
         headers: {
           'Authorization': token ?? '',
@@ -319,30 +344,56 @@ class LoginProvider extends ChangeNotifier {
         },
       ).timeout(_apiTimeout);
 
-      debugPrint('Acknowledgement check: ${response.statusCode}');
+      debugPrint(
+        'Terms and conditions response (${response.statusCode}): ${response.body}',
+      );
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
-        isAcknowledged = data['is_acknowledged'] == 1;
-        acknowledgementPdfUrl = data['acknowledgement_pdf'];
+        if (data is Map<String, dynamic>) {
+          final activeValue = data['is_active_terms_and_conditions'];
+          if (activeValue != null) {
+            isActiveTermsAndConditions =
+                activeValue == true || activeValue == 1;
+          }
 
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setBool(_acknowledgedKey, isAcknowledged!);
+          final approvedValue = data['has_approved_terms_and_conditions'];
+          if (approvedValue != null) {
+            hasApprovedTermsAndConditions =
+                approvedValue == true || approvedValue == 1;
+          }
 
-        notifyListeners();
-        debugPrint('Acknowledgement status: $isAcknowledged');
+          if (!isActiveTermsAndConditions) {
+            hasApprovedTermsAndConditions = true;
+          }
+
+          termsAndConditionsUrl =
+              data['terms_and_conditions_url']?.toString() ??
+              termsAndConditionsUrl;
+
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setBool(
+            _termsApprovedKey,
+            hasApprovedTermsAndConditions,
+          );
+
+          notifyListeners();
+          debugPrint(
+            'Terms active: $isActiveTermsAndConditions, approved: $hasApprovedTermsAndConditions',
+          );
+        }
       } else if (response.statusCode == 401 || response.statusCode == 403) {
-        debugPrint('Session expired during acknowledgement check');
+        debugPrint('Session expired during terms and conditions check');
         authState = AuthState.sessionExpired;
         await logout();
       }
     } on SocketException {
-      debugPrint('No internet during acknowledgement check');
+      debugPrint('No internet during terms and conditions check');
       _waitForInternetAndRetry();
     } on TimeoutException {
-      debugPrint('Acknowledgement check timeout');
+      debugPrint('Terms and conditions check timeout');
     } catch (e) {
-      debugPrint('Acknowledgement check error: $e');
+      debugPrint('Terms and conditions check error: $e');
     }
   }
 
@@ -355,19 +406,21 @@ class LoginProvider extends ChangeNotifier {
       final hasInternet = results.any((r) => r != ConnectivityResult.none);
 
       if (hasInternet) {
-        debugPrint('Internet restored, retrying acknowledgement check');
+        debugPrint('Internet restored, retrying terms and conditions check');
         _connectivitySubscription?.cancel();
-        checkAcknowledgementStatus();
+        checkTermsAndConditionsStatus();
       }
     });
   }
 
-  /// Update acknowledgement status
-  Future<bool> updateAcknowledgementStatus() async {
+  /// Update terms and conditions status
+  Future<bool> updateTermsAndConditionsStatus() async {
     try {
       final response = await http
           .post(
-            Uri.parse('${ApiEndpoints.baseUrl}/api/v1/acknowledgement/update'),
+            Uri.parse(
+              '${ApiEndpoints.baseUrl}${ApiEndpoints.smallApiV1}${ApiEndpoints.termsAndConditionsUpdate}',
+            ),
             headers: {
               'Authorization': token ?? '',
               'Content-Type': 'application/json',
@@ -376,18 +429,18 @@ class LoginProvider extends ChangeNotifier {
           )
           .timeout(_apiTimeout);
 
-      debugPrint('Update acknowledgement: ${response.statusCode}');
+      debugPrint('Update terms and conditions: ${response.statusCode}');
 
       if (response.statusCode == 200) {
-        isAcknowledged = true;
+        hasApprovedTermsAndConditions = true;
 
         final prefs = await SharedPreferences.getInstance();
-        await prefs.setBool(_acknowledgedKey, true);
+        await prefs.setBool(_termsApprovedKey, true);
 
         notifyListeners();
         return true;
       } else if (response.statusCode == 401 || response.statusCode == 403) {
-        debugPrint('Session expired during acknowledgement update');
+        debugPrint('Session expired during terms and conditions update');
         authState = AuthState.sessionExpired;
         await logout();
       }
@@ -400,7 +453,7 @@ class LoginProvider extends ChangeNotifier {
       errorMessage = 'Connection timeout';
       return false;
     } catch (e) {
-      debugPrint('Acknowledgement update error: $e');
+      debugPrint('Terms and conditions update error: $e');
       return false;
     }
   }
@@ -424,20 +477,15 @@ class LoginProvider extends ChangeNotifier {
         // Continue even if secure storage fails
       }
 
-      // Clear SharedPreferences while preserving the remembered username
-      final prefs = await SharedPreferences.getInstance();
-      final rememberedUsername = prefs.getString(_rememberedUsernameKey);
-      await prefs.clear();
-      if (rememberedUsername != null) {
-        await prefs.setString(_rememberedUsernameKey, rememberedUsername);
-      }
+      await _clearAuthPreferences();
 
       // Reset state
       token = null;
       userData = null;
       device = null;
-      isAcknowledged = null;
-      acknowledgementPdfUrl = null;
+      hasApprovedTermsAndConditions = false;
+      isActiveTermsAndConditions = true;
+      termsAndConditionsUrl = null;
       authState = AuthState.unauthenticated;
 
       // Cancel subscriptions
@@ -460,8 +508,9 @@ class LoginProvider extends ChangeNotifier {
       token = null;
       userData = null;
       device = null;
-      isAcknowledged = null;
-      acknowledgementPdfUrl = null;
+      hasApprovedTermsAndConditions = false;
+      isActiveTermsAndConditions = true;
+      termsAndConditionsUrl = null;
       errorMessage = null;
       authState = AuthState.unauthenticated;
 
@@ -483,10 +532,26 @@ class LoginProvider extends ChangeNotifier {
       token = null;
       userData = null;
       device = null;
-      isAcknowledged = null;
-      acknowledgementPdfUrl = null;
+      hasApprovedTermsAndConditions = false;
+      isActiveTermsAndConditions = true;
+      termsAndConditionsUrl = null;
       authState = AuthState.unauthenticated;
       notifyListeners();
+    }
+  }
+
+  Future<void> _clearAuthPreferences() async {
+    final prefs = await SharedPreferences.getInstance();
+    final rememberedUsername = prefs.getString(_rememberedUsernameKey);
+    final orgConfig = await OrgConfigService.load();
+
+    await prefs.clear();
+
+    if (rememberedUsername != null) {
+      await prefs.setString(_rememberedUsernameKey, rememberedUsername);
+    }
+    if (orgConfig != null) {
+      await OrgConfigService.save(orgConfig);
     }
   }
 
@@ -508,14 +573,8 @@ class LoginProvider extends ChangeNotifier {
           debugPrint('⚠️ Secure storage delete error (ignored): $e');
         }
 
-        // Clear SharedPreferences while preserving the remembered username
         try {
-          final prefs = await SharedPreferences.getInstance();
-          final rememberedUsername = prefs.getString(_rememberedUsernameKey);
-          await prefs.clear();
-          if (rememberedUsername != null) {
-            await prefs.setString(_rememberedUsernameKey, rememberedUsername);
-          }
+          await _clearAuthPreferences();
           debugPrint('✅ SharedPreferences cleared');
         } catch (e) {
           debugPrint('⚠️ SharedPreferences clear error: $e');

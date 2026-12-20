@@ -53,27 +53,41 @@ class _AddressPageState extends State<AddressPage>
     final authProvider = Provider.of<LoginProvider>(context, listen: false);
     final token = authProvider.token;
 
+    final url = Uri.parse(
+        '${ApiEndpoints.baseUrl}${ApiEndpoints.smallApiV1}${ApiEndpoints.profile}${ApiEndpoints.address}${ApiEndpoints.show}');
+    debugPrint('Address fetch URL: $url');
     final response = await http.get(
-      Uri.parse(
-          '${ApiEndpoints.baseUrl}${ApiEndpoints.smallApiV1}${ApiEndpoints.profile}${ApiEndpoints.address}${ApiEndpoints.show}'),
+      url,
       headers: {
         'Content-Type': 'application/json',
         'Authorization': '$token',
       },
     );
+    debugPrint('Address fetch status: ${response.statusCode}');
+    debugPrint('Address fetch body: ${response.body}');
 
     if (response.statusCode == 200) {
-      final data = json.decode(response.body);
-      final addresses = data['addresses'];
+      final decoded = json.decode(response.body);
+      final data = decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
+      final rawAddresses = data['addresses'] ?? data;
+      final addressesMap = rawAddresses is Map ? rawAddresses : <dynamic, dynamic>{};
 
-      if (addresses['permanent'].isNotEmpty) {
+      dynamic permanent = addressesMap['permanent'];
+      if (permanent is List && permanent.isNotEmpty) {
+        permanent = permanent.first;
+      }
+      if (permanent is Map) {
         _hasPermanent = true;
-        populateControllers('permanent', addresses['permanent'][0]);
+        populateControllers('permanent', Map<String, dynamic>.from(permanent));
       }
 
-      if (addresses['temporary'].isNotEmpty) {
+      dynamic temporary = addressesMap['temporary'];
+      if (temporary is List && temporary.isNotEmpty) {
+        temporary = temporary.first;
+      }
+      if (temporary is Map) {
         _hasTemporary = true;
-        populateControllers('temporary', addresses['temporary'][0]);
+        populateControllers('temporary', Map<String, dynamic>.from(temporary));
       }
 
       setState(() => _loading = false);
@@ -91,13 +105,13 @@ class _AddressPageState extends State<AddressPage>
 
   void populateControllers(String type, Map<String, dynamic> data) {
     _addressControllers[type] = {
-      'province': TextEditingController(text: data['province']),
-      'zone': TextEditingController(text: data['zone']),
-      'district': TextEditingController(text: data['district']),
-      'municipality': TextEditingController(text: data['municipality']),
-      'tole': TextEditingController(text: data['tole']),
-      'ward_no': TextEditingController(text: data['ward_no'].toString()),
-      'full_address': TextEditingController(text: data['full_address']),
+      'province': TextEditingController(text: (data['province'] ?? '').toString()),
+      'zone': TextEditingController(text: (data['zone'] ?? '').toString()),
+      'district': TextEditingController(text: (data['district'] ?? '').toString()),
+      'municipality': TextEditingController(text: (data['municipality'] ?? '').toString()),
+      'tole': TextEditingController(text: (data['tole'] ?? '').toString()),
+      'ward_no': TextEditingController(text: (data['ward_no'] ?? data['ward'] ?? '').toString()),
+      'full_address': TextEditingController(text: (data['full_address'] ?? '').toString()),
     };
   }
 
@@ -118,15 +132,20 @@ class _AddressPageState extends State<AddressPage>
       }
     };
 
+    final url = Uri.parse(
+        '${ApiEndpoints.baseUrl}${ApiEndpoints.smallApiV1}${ApiEndpoints.profile}${ApiEndpoints.address}${ApiEndpoints.update}');
+    debugPrint('Address update URL: $url');
+    debugPrint('Address update payload: ${jsonEncode(body)}');
     final response = await http.post(
-      Uri.parse(
-          '${ApiEndpoints.baseUrl}${ApiEndpoints.smallApiV1}${ApiEndpoints.profile}${ApiEndpoints.address}${ApiEndpoints.update}'),
+      url,
       headers: {
         'Content-Type': 'application/json',
         'Authorization': '$token',
       },
       body: jsonEncode(body),
     );
+    debugPrint('Address update status: ${response.statusCode}');
+    debugPrint('Address update body: ${response.body}');
 
     if (response.statusCode == 200) {
       showCustomSnackbar(

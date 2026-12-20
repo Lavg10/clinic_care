@@ -39,7 +39,23 @@ class _ProfilePageState extends State<ProfilePage> {
   NepaliDateTime? _selectedNepaliDate;
 
   final _genders = ['Male', 'Female', 'Others'];
-  final _maritalStatuses = ['Married', 'Unmarried'];
+  final _maritalStatuses = ['Single', 'Married', 'Unmarried'];
+
+  String? _normalizeDropdownValue(String? value, List<String> options) {
+    if (value == null) return null;
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) return null;
+    for (final option in options) {
+      if (option.toLowerCase() == trimmed.toLowerCase()) return option;
+    }
+    if (options == _maritalStatuses && trimmed.toLowerCase() == 'unmarried') {
+      return 'Unmarried';
+    }
+    if (options == _genders && trimmed.toLowerCase() == 'other') {
+      return 'Others';
+    }
+    return null;
+  }
 
   @override
   void initState() {
@@ -66,8 +82,9 @@ class _ProfilePageState extends State<ProfilePage> {
 
       setState(() {
         _nameController.text = emp['name'] ?? '';
-        _selectedGender = emp['gender'] ?? '';
-        _selectedMaritalStatus = emp['marital_status'] ?? '';
+        _selectedGender = _normalizeDropdownValue(emp['gender']?.toString(), _genders);
+        _selectedMaritalStatus = _normalizeDropdownValue(
+            emp['marital_status']?.toString(), _maritalStatuses);
         _fatherNameController.text = emp['father_name'] ?? '';
         _motherNameController.text = emp['mother_name'] ?? '';
         _grandFatherNameController.text = emp['grand_father_name'] ?? '';

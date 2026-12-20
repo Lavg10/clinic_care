@@ -558,17 +558,19 @@ class _LoginScreenState extends State<LoginScreen> {
           await authProvider.clearRememberedUsername();
         }
 
-        await authProvider.checkAcknowledgementStatus();
+        await authProvider.checkTermsAndConditionsStatus();
 
         if (!mounted) return;
 
-        final isAcknowledged = authProvider.isAcknowledged ?? false;
+        final showTerms =
+            authProvider.isActiveTermsAndConditions &&
+            !authProvider.hasApprovedTermsAndConditions;
 
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
             builder: (_) =>
-                isAcknowledged ? const Dashboard() : const TermsPage(),
+                showTerms ? const TermsPage() : const Dashboard(),
           ),
         );
       } else {
