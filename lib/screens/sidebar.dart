@@ -134,18 +134,18 @@ class _SidebarState extends State<Sidebar> {
                       MaterialPageRoute(builder: (context) => DocumentPage()),
                     );
                   }),
-                   drawerMenu(Icons.attach_money_rounded, 'Salary Slip', () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (context) => SalaryPage()),
-                    );
-                  }),
-                   drawerMenu(Icons.health_and_safety_rounded, 'Insurance', () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (context) => InsurancePage()),
-                    );
-                  }),
+                  //  drawerMenu(Icons.attach_money_rounded, 'Salary Slip', () {
+                  //   Navigator.push(
+                  //     context,
+                  //     MaterialPageRoute(builder: (context) => SalaryPage()),
+                  //   );
+                  // }),
+                  //  drawerMenu(Icons.health_and_safety_rounded, 'Insurance', () {
+                  //   Navigator.push(
+                  //     context,
+                  //     MaterialPageRoute(builder: (context) => InsurancePage()),
+                  //   );
+                  // }),
                   drawerMenu(Icons.key_rounded, 'Change Password', () {
                     Navigator.push(
                       context,

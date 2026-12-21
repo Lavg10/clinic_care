@@ -1,21 +1,21 @@
 {
   "project_info": {
-    "project_number": "810749368960",
-    "project_id": "nccslms-ac1dc",
-    "storage_bucket": "nccslms-ac1dc.firebasestorage.app"
+    "project_number": "9665674988",
+    "project_id": "clinic-care-erp",
+    "storage_bucket": "clinic-care-erp.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:810749368960:android:9d0701c868310331fc2465",
+        "mobilesdk_app_id": "1:9665674988:android:9cf684cb09d771ce76afc9",
         "android_client_info": {
-          "package_name": "com.nccs.clinic_care"
+          "package_name": "com.nccs.cliniccare"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyBlCE5aQ4Grpz5_S9fCbIH_W5V85Ras9KU"
+          "current_key": "AIzaSyDXwB6WzOiPtfOdI_LTPGD2-3OYWMVTjc0"
         }
       ],
       "services": {

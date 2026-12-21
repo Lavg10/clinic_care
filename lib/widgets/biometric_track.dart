@@ -84,19 +84,7 @@ class BiometricTrackState extends State<BiometricTrack> {
         }
 
         if (attendanceList.isNotEmpty) {
-          String statusOf(dynamic e) => (e['Status'] ?? e['status'] ?? '').toString();
-          String timeOf(dynamic e) => (e['Time'] ?? e['time'] ?? e['logged_time'] ?? '').toString();
-
-          final ins = attendanceList.where((e) => statusOf(e).toLowerCase() == 'in').toList();
-          final outs = attendanceList.where((e) => statusOf(e).toLowerCase() == 'out').toList();
-          final lastStatus = statusOf(attendanceList.last).toLowerCase();
-
-          setState(() {
-            isCheckedIn = lastStatus == 'in';
-            inTime = ins.isNotEmpty ? _formatTime(timeOf(ins.last)) : '00:00 AM';
-            outTime = outs.isNotEmpty ? _formatTime(timeOf(outs.last)) : '00:00 AM';
-            isLoading = false;
-          });
+          _applyAttendanceRecords(attendanceList);
         } else {
           await _fetchTodayAttendanceFallback();
         }
@@ -132,19 +120,17 @@ class BiometricTrackState extends State<BiometricTrack> {
           return d != null && d.year == now.year && d.month == now.month && d.day == now.day;
         }).toList();
 
-        String statusOf(dynamic e) => (e['status'] ?? e['Status'] ?? '').toString().toLowerCase();
-        String timeOf(dynamic e) => (e['logged_time'] ?? e['Time'] ?? e['time'] ?? '').toString();
-        final ins = todayLogs.where((e) => statusOf(e) == 'in').toList();
-        final outs = todayLogs.where((e) => statusOf(e) == 'out').toList();
-        final lastStatus = todayLogs.isNotEmpty ? statusOf(todayLogs.last) : '';
-
-        if (!mounted) return;
-        setState(() {
-          isCheckedIn = lastStatus == 'in';
-          inTime = ins.isNotEmpty ? _formatTime(timeOf(ins.last)) : '00:00 AM';
-          outTime = outs.isNotEmpty ? _formatTime(timeOf(outs.last)) : '00:00 AM';
-          isLoading = false;
-        });
+        if (todayLogs.isNotEmpty) {
+          _applyAttendanceRecords(todayLogs);
+        } else {
+          if (!mounted) return;
+          setState(() {
+            isCheckedIn = false;
+            inTime = '00:00 AM';
+            outTime = '00:00 AM';
+            isLoading = false;
+          });
+        }
       } else {
         if (!mounted) return;
         setState(() {
@@ -294,14 +280,120 @@ class BiometricTrackState extends State<BiometricTrack> {
     }
   }
 
+  String _field(dynamic entry, List<String> keys) {
+    if (entry is! Map) return '';
+    for (final key in keys) {
+      final value = entry[key];
+      if (value != null && value.toString().isNotEmpty) {
+        return value.toString();
+      }
+    }
+    return '';
+  }
+
+  DateTime? _parseTimeOnly(String value, DateTime base) {
+    const patterns = [
+      'HH:mm:ss',
+      'HH:mm',
+      'hh:mm:ss a',
+      'hh:mm a',
+      'h:mm:ss a',
+      'h:mm a',
+    ];
+    for (final pattern in patterns) {
+      try {
+        final parsed = DateFormat(pattern).parse(value);
+        return DateTime(
+          base.year,
+          base.month,
+          base.day,
+          parsed.hour,
+          parsed.minute,
+          parsed.second,
+        );
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  DateTime? _parseAttendanceDateTime(dynamic entry) {
+    final rawDateTime = _field(
+      entry,
+      const ['logged_at', 'created_at', 'timestamp', 'datetime'],
+    );
+    if (rawDateTime.isNotEmpty) {
+      final parsed = DateTime.tryParse(rawDateTime);
+      if (parsed != null) return parsed;
+    }
+
+    final rawDate = _field(
+      entry,
+      const ['logged_date', 'date', 'Date', 'attendance_date'],
+    );
+    final rawTime = _field(
+      entry,
+      const ['logged_time', 'Time', 'time', 'punch_time'],
+    );
+
+    if (rawTime.isNotEmpty) {
+      if (rawDate.isNotEmpty) {
+        final date = DateTime.tryParse(rawDate);
+        if (date != null) {
+          final parsed = _parseTimeOnly(rawTime, date);
+          if (parsed != null) return parsed;
+        }
+      }
+      return _parseTimeOnly(rawTime, DateTime.now());
+    }
+    return null;
+  }
+
+  dynamic _latestAttendanceRecord(List<dynamic> records) {
+    if (records.isEmpty) return null;
+
+    final dated = <MapEntry<int, DateTime>>[];
+    for (var index = 0; index < records.length; index++) {
+      final parsed = _parseAttendanceDateTime(records[index]);
+      if (parsed != null) dated.add(MapEntry(index, parsed));
+    }
+
+    if (dated.isEmpty) return records.first;
+
+    final latest = dated.reduce(
+      (a, b) => a.value.isAfter(b.value) ? a : b,
+    );
+    return records[latest.key];
+  }
+
+  void _applyAttendanceRecords(List<dynamic> records) {
+    if (!mounted) return;
+
+    String statusOf(dynamic entry) =>
+        _field(entry, const ['Status', 'status']).toLowerCase();
+    String timeOf(dynamic entry) =>
+        _field(entry, const ['Time', 'time', 'logged_time']);
+
+    final latest = _latestAttendanceRecord(records);
+    final latestIn = _latestAttendanceRecord(
+      records.where((entry) => statusOf(entry) == 'in').toList(),
+    );
+    final latestOut = _latestAttendanceRecord(
+      records.where((entry) => statusOf(entry) == 'out').toList(),
+    );
+
+    setState(() {
+      isCheckedIn = latest != null && statusOf(latest) == 'in';
+      inTime = latestIn != null ? _formatTime(timeOf(latestIn)) : '00:00 AM';
+      outTime = latestOut != null ? _formatTime(timeOf(latestOut)) : '00:00 AM';
+      isLoading = false;
+    });
+  }
+
   String _formatTime(String? time) {
     if (time == null || time.isEmpty) return '00:00 AM';
-    try {
-      final parsedTime = DateFormat('HH:mm:ss').parse(time);
-      return DateFormat('hh:mm a').format(parsedTime);
-    } catch (e) {
-      return '00:00 AM';
-    }
+    final parsed = _parseTimeOnly(time, DateTime.now());
+    if (parsed != null) return DateFormat('hh:mm a').format(parsed);
+    return time;
   }
 
   @override

@@ -9,7 +9,7 @@ plugins {
 }
 
 android {
-    namespace = "com.nccs.clinic_care"
+    namespace = "com.nccs.cliniccare"
     compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
@@ -24,7 +24,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.nccs.clinic_care"
+        applicationId = "com.nccs.cliniccare"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
