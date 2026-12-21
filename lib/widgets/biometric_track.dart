@@ -56,65 +56,108 @@ class BiometricTrackState extends State<BiometricTrack> {
         return;
       }
 
+      final url = '${ApiEndpoints.baseUrl}/api/v1/refreshDashboard/$userId';
       final response = await http.get(
-        Uri.parse('${ApiEndpoints.baseUrl}/api/v1/refreshDashboard/$userId'),
+        Uri.parse(url),
         headers: {
           'Authorization': authProvider.token ?? '',
           'Content-Type': 'application/json',
         },
       );
       debugPrint('FETCHING ATTENDANCE');
-      debugPrint('${ApiEndpoints.baseUrl}/api/v1/refreshDashboard/$userId');
-
+      debugPrint(url);
+      debugPrint('Dashboard attendance status: ${response.statusCode}');
       debugPrint(response.body);
       if (response.statusCode == 200) {
         final responseData = jsonDecode(response.body);
 
-        if (responseData.containsKey('attendance')) {
-          if (responseData['attendance'] is List &&
-              responseData['attendance'].isNotEmpty) {
-            final attendance = responseData['attendance'];
+        final rawAttendance = responseData is Map<String, dynamic>
+            ? (responseData['attendance'] ?? responseData['Attendance'] ?? responseData['attendances'])
+            : null;
 
-            setState(() {
-              isCheckedIn = attendance.last['Status'] == 'In';
+        List<dynamic> attendanceList = [];
+        if (rawAttendance is List) {
+          attendanceList = rawAttendance;
+        } else if (rawAttendance is Map) {
+          final inner = rawAttendance['data'] ?? rawAttendance['logs'] ?? rawAttendance['attendance'];
+          if (inner is List) attendanceList = inner;
+        }
 
-              inTime = attendance.any((entry) => entry['Status'] == 'In')
-                  ? _formatTime(attendance
-                  .lastWhere((entry) => entry['Status'] == 'In')['Time'])
-                  : '00:00 AM';
+        if (attendanceList.isNotEmpty) {
+          String statusOf(dynamic e) => (e['Status'] ?? e['status'] ?? '').toString();
+          String timeOf(dynamic e) => (e['Time'] ?? e['time'] ?? e['logged_time'] ?? '').toString();
 
-              outTime = attendance.any((entry) => entry['Status'] == 'Out')
-                  ? _formatTime(attendance
-                  .lastWhere((entry) => entry['Status'] == 'Out')['Time'])
-                  : '00:00 AM';
+          final ins = attendanceList.where((e) => statusOf(e).toLowerCase() == 'in').toList();
+          final outs = attendanceList.where((e) => statusOf(e).toLowerCase() == 'out').toList();
+          final lastStatus = statusOf(attendanceList.last).toLowerCase();
 
-              isLoading = false; // Set loading to false
-            });
-          } else if (responseData['attendance'] == false) {
-            setState(() {
-              isCheckedIn = false;
-              inTime = '00:00 AM';
-              outTime = '00:00 AM';
-              isLoading = false; // Set loading to false
-            });
-          }
-        } else {
-          debugPrint('API response does not contain attendance data');
           setState(() {
+            isCheckedIn = lastStatus == 'in';
+            inTime = ins.isNotEmpty ? _formatTime(timeOf(ins.last)) : '00:00 AM';
+            outTime = outs.isNotEmpty ? _formatTime(timeOf(outs.last)) : '00:00 AM';
             isLoading = false;
           });
+        } else {
+          await _fetchTodayAttendanceFallback();
         }
       } else {
         debugPrint('Failed to fetch attendance data: ${response.body}');
+        await _fetchTodayAttendanceFallback();
+      }
+    } catch (e) {
+      debugPrint('Error fetching attendance: $e');
+      await _fetchTodayAttendanceFallback();
+    }
+  }
+
+  Future<void> _fetchTodayAttendanceFallback() async {
+    try {
+      final authProvider = Provider.of<LoginProvider>(context, listen: false);
+      final token = authProvider.token ?? '';
+      final url = '${ApiEndpoints.baseUrl}${ApiEndpoints.smallApiV1}${ApiEndpoints.attendanceLog}';
+      debugPrint('Dashboard attendance fallback URL: $url');
+      final response = await http.get(
+        Uri.parse(url),
+        headers: {'Authorization': token},
+      );
+      debugPrint('Dashboard attendance fallback status: ${response.statusCode}');
+      debugPrint('Dashboard attendance fallback body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(response.body);
+        final List<dynamic> logs = decoded is List ? decoded : (decoded is Map && decoded['data'] is List ? decoded['data'] : <dynamic>[]);
+        final now = DateTime.now();
+        final todayLogs = logs.where((log) {
+          final d = DateTime.tryParse((log['logged_date'] ?? '').toString());
+          return d != null && d.year == now.year && d.month == now.month && d.day == now.day;
+        }).toList();
+
+        String statusOf(dynamic e) => (e['status'] ?? e['Status'] ?? '').toString().toLowerCase();
+        String timeOf(dynamic e) => (e['logged_time'] ?? e['Time'] ?? e['time'] ?? '').toString();
+        final ins = todayLogs.where((e) => statusOf(e) == 'in').toList();
+        final outs = todayLogs.where((e) => statusOf(e) == 'out').toList();
+        final lastStatus = todayLogs.isNotEmpty ? statusOf(todayLogs.last) : '';
+
+        if (!mounted) return;
+        setState(() {
+          isCheckedIn = lastStatus == 'in';
+          inTime = ins.isNotEmpty ? _formatTime(timeOf(ins.last)) : '00:00 AM';
+          outTime = outs.isNotEmpty ? _formatTime(timeOf(outs.last)) : '00:00 AM';
+          isLoading = false;
+        });
+      } else {
+        if (!mounted) return;
         setState(() {
           isLoading = false;
         });
       }
     } catch (e) {
-      debugPrint('Error fetching attendance: $e');
-      setState(() {
-        isLoading = false;
-      });
+      debugPrint('Dashboard attendance fallback error: $e');
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
     }
   }
 
