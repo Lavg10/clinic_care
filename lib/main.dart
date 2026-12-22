@@ -1,12 +1,9 @@
-import 'dart:async';
-
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:clinic_care/provider/login_provider.dart';
 import 'package:clinic_care/screens/splash.dart';
-import 'package:clinic_care/services/notification_services.dart';
 import 'package:provider/provider.dart';
 import 'package:clinic_care/services/constants.dart';
 
@@ -40,8 +37,6 @@ void main() async {
       child: const MyApp(),
     ),
   );
-
-  unawaited(NotificationService.instance.initialize());
 }
 
 class MyApp extends StatelessWidget {

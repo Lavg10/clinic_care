@@ -7,6 +7,7 @@ import 'package:clinic_care/screens/login_screen.dart';
 import 'package:clinic_care/screens/qr_scan_screen.dart';
 import 'package:clinic_care/screens/terms_and_conditions.dart';
 import 'package:clinic_care/services/org_config_service.dart';
+import 'package:clinic_care/services/permission_bootstrap_service.dart';
 import 'package:provider/provider.dart';
 import 'package:clinic_care/services/constants.dart';
 
@@ -45,6 +46,9 @@ class _SplashScreenState extends State<SplashScreen> {
     setState(() {
       _isNavigating = true;
     });
+
+    await PermissionBootstrapService.requestInitialPermissionsIfNeeded();
+    if (!mounted) return;
 
     await ApiEndpoints.loadOrgConfig();
     final org = await OrgConfigService.load();

@@ -25,6 +25,7 @@ class NotificationService {
   static final NotificationService _instance = NotificationService._internal();
   static NotificationService get instance => _instance;
   NotificationService._internal();
+  bool _initialized = false;
 
   final AndroidNotificationChannel _channel = const AndroidNotificationChannel(
     'high_importance_channel', // id
@@ -58,6 +59,8 @@ class NotificationService {
 
   // Initialize the notification service
   Future<void> initialize() async {
+    if (_initialized) return;
+    _initialized = true;
     // Register background handler for all platforms
     FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
 
