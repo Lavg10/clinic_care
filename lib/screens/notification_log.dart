@@ -3,13 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:http/http.dart' as http;
 import 'package:clinic_care/provider/login_provider.dart';
-import 'package:clinic_care/screens/dashboard.dart';
 import 'package:clinic_care/services/constants.dart';
 import 'package:clinic_care/widgets/appbar.dart';
 import 'package:clinic_care/widgets/no_internet.dart';
 import 'package:clinic_care/widgets/progress_circle.dart';
-import 'package:photo_view/photo_view.dart';
-import 'package:photo_view/photo_view_gallery.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -131,10 +128,10 @@ class _NotificationLogState extends State<NotificationLog> {
   }
 
   void _showNotificationDialog(BuildContext context, String title, String body,
-      date, month, year, List<String> fileUrls, int isImage) {
+      date, month, year, List<String> fileUrls) {
     showDialog(
       context: context,
-      builder: (BuildContext context) {
+      builder: (BuildContext dialogContext) {
         return AlertDialog(
           backgroundColor: Colors.white,
           title: Text(
@@ -150,78 +147,123 @@ class _NotificationLogState extends State<NotificationLog> {
                 Text(
                   body,
                   style: TextStyle(
-                    color: Colors.grey.shade600,
+                    color: Colors.grey.shade700,
                     fontSize: 12.0.sp,
+                    height: 1.4,
                   ),
                 ),
-                SizedBox(height: 4.0.h),
                 if (fileUrls.isNotEmpty) ...[
-                  Column(
-                    children: fileUrls.map((url) {
-                      final ext = url.split('.').last.toLowerCase();
-                      final isImage = ['jpg', 'jpeg', 'png'].contains(ext);
-
-                      return Padding(
-                        padding: EdgeInsets.only(bottom: 2.0.h),
-                        child: GestureDetector(
-                          onTap: () {
-                            if (isImage) {
-                              showDialog(
-                                context: context,
-                                builder: (_) => GestureDetector(
-                                  onTap: () => Navigator.of(context).pop(),
-                                  child: Container(
-                                    color: Colors.black,
-                                    alignment: Alignment.center,
-                                    child: InteractiveViewer(
-                                      child: Image.network(
-                                        url,
-                                        fit: BoxFit.contain,
-                                        errorBuilder:
-                                            (context, error, stackTrace) {
-                                          return Icon(Icons.broken_image,
-                                              color: Colors.white, size: 60.sp);
-                                        },
-                                      ),
+                  SizedBox(height: 12.h),
+                  Text(
+                    'Attachments',
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.black87,
+                    ),
+                  ),
+                  SizedBox(height: 8.h),
+                  ...fileUrls.map((url) {
+                    final ext = url.split('.').last.toLowerCase().split('?').first;
+                    final isImage = ['jpg', 'jpeg', 'png', 'webp', 'gif'].contains(ext);
+                    final fileName = Uri.tryParse(url)?.pathSegments.isNotEmpty == true
+                        ? Uri.parse(url).pathSegments.last
+                        : 'Attachment';
+                    return Padding(
+                      padding: EdgeInsets.only(bottom: 8.h),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(8.r),
+                        onTap: () async {
+                          if (isImage) {
+                            showDialog(
+                              context: dialogContext,
+                              builder: (_) => GestureDetector(
+                                onTap: () => Navigator.of(dialogContext).pop(),
+                                child: Container(
+                                  color: Colors.black,
+                                  alignment: Alignment.center,
+                                  child: InteractiveViewer(
+                                    child: Image.network(
+                                      url,
+                                      fit: BoxFit.contain,
+                                      errorBuilder: (context, error, stackTrace) {
+                                        return Icon(Icons.broken_image,
+                                            color: Colors.white, size: 60.sp);
+                                      },
                                     ),
                                   ),
                                 ),
-                              );
-                            } else {
-                              launchUrl(Uri.parse(url),
-                                  mode: LaunchMode.externalApplication);
-                            }
-                          },
-                          child: Padding(
-                            padding: EdgeInsets.symmetric(vertical: 8.0.h),
-                            child: ClipRRect(
-                                borderRadius: BorderRadius.circular(4.0.r),
+                              ),
+                            );
+                          } else {
+                            final uri = Uri.parse(url);
+                            await launchUrl(uri, mode: LaunchMode.externalApplication);
+                          }
+                        },
+                        child: Container(
+                          padding: EdgeInsets.all(8.w),
+                          decoration: BoxDecoration(
+                            border: Border.all(color: Colors.grey.shade300),
+                            borderRadius: BorderRadius.circular(8.r),
+                          ),
+                          child: Row(
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(6.r),
                                 child: isImage
                                     ? Image.network(
                                         url,
-                                        width: 100.0.w,
-                                        height: 100.0.h,
-                                        fit: BoxFit.contain,
-                                        errorBuilder:
-                                            (context, error, stackTrace) {
-                                          return Image.asset(
-                                            'assets/nccs_purple.png',
-                                            width: 100.0.w,
-                                            height: 100.0.h,
-                                            fit: BoxFit.contain,
+                                        width: 56.w,
+                                        height: 56.w,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (context, error, stackTrace) {
+                                          return Container(
+                                            width: 56.w,
+                                            height: 56.w,
+                                            color: Colors.grey.shade100,
+                                            child: Icon(Icons.broken_image_outlined,
+                                                color: Colors.grey.shade600),
                                           );
                                         },
                                       )
-                                     : Icon(
-                                         Icons.description_outlined,
-                                         color: Colors.blue,
-                                         size: 80.w,
-                                       )),
+                                    : Container(
+                                        width: 56.w,
+                                        height: 56.w,
+                                        color: Colors.blue.shade50,
+                                        child: Icon(Icons.insert_drive_file_outlined,
+                                            color: Colors.blue.shade700, size: 30.w),
+                                      ),
+                              ),
+                              SizedBox(width: 10.w),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      fileName,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 12.sp,
+                                        fontWeight: FontWeight.w500,
+                                        color: Colors.black87,
+                                      ),
+                                    ),
+                                    SizedBox(height: 2.h),
+                                    Text(
+                                      isImage ? 'Tap to view image' : 'Tap to open file',
+                                      style: TextStyle(fontSize: 11.sp, color: Colors.grey.shade600),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Icon(Icons.open_in_new, size: 18.w, color: Colors.grey.shade600),
+                            ],
                           ),
                         ),
-                      );
-                    }).toList(),
-                  )
+                      ),
+                    );
+                  }),
                 ],
               ],
             ),
@@ -235,25 +277,21 @@ class _NotificationLogState extends State<NotificationLog> {
                     Icon(
                       Icons.calendar_month_rounded,
                       size: 22.w,
-                      color: const Color.fromRGBO(155, 102, 252, 1.0),
+                          color: const Color(0xFF2563EB),
                     ),
-                    SizedBox(
-                      width: 4.w,
-                    ),
+                    SizedBox(width: 4.w),
                     Text(
                       '$date $month, $year',
-                      style: TextStyle(
-                        fontSize: 12.0.sp,
-                      ),
+                      style: TextStyle(fontSize: 12.0.sp),
                     )
                   ],
                 ),
                 TextButton(
                   onPressed: () {
-                    Navigator.of(context).pop();
+                    Navigator.of(dialogContext).pop();
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color.fromRGBO(155, 102, 252, 1.0),
+                    backgroundColor: const Color(0xFF2563EB),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(6.r),
                     ),
@@ -315,8 +353,7 @@ class _NotificationLogState extends State<NotificationLog> {
                               notification['day'],
                               notification['month'],
                               notification['year'],
-                              List<String>.from(notification['file'] ?? []),
-                              notification['is_image']);
+                              List<String>.from(notification['file'] ?? []));
                         },
                         child: Padding(
                           padding: EdgeInsets.only(bottom: 8.0.h),
@@ -326,7 +363,7 @@ class _NotificationLogState extends State<NotificationLog> {
                             shape: RoundedRectangleBorder(
                               side: BorderSide(
                                 color: selectedIndex == index
-                                    ? const Color.fromRGBO(155, 102, 252, 1.0)
+                                    ? const Color.fromARGB(255, 2, 75, 231)
                                     : Colors.transparent,
                                 width: 1.3.w,
                               ),

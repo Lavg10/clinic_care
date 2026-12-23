@@ -463,12 +463,12 @@ class BiometricTrackState extends State<BiometricTrack> {
                               width: 38.w,
                               height: 38.w,
                               decoration: BoxDecoration(
-                                color: const Color.fromRGBO(155, 102, 252, 1.0).withAlpha(25),
+                                color: const Color(0xFF2563EB).withAlpha(24),
                                 borderRadius: BorderRadius.circular(10.r),
                               ),
                               child: Icon(
                                 Icons.event_note_rounded,
-                                color: const Color.fromRGBO(155, 102, 252, 1.0),
+                                           color: const Color(0xFF2563EB),
                                 size: 20.sp,
                               ),
                             ),

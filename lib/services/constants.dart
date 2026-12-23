@@ -39,9 +39,9 @@ class ApiEndpoints {
   static const String leaveStatus = '/leave/updateStatus';
   static const String attendanceStatus = '/attendance/updateStatus';
   static const String IP = 'https://ipinfo.io/json';
-  static const Color nccsColor = Color.fromRGBO(45, 108, 176, 1);
+  // static const Color nccsColor = Color.fromRGBO(45, 108, 176, 1);
 
-  // static const Color nccsColor = Color(0xFF0D94E8);
+  static const Color nccsColor = Color(0xFF0D94E8);
 
   static Future<void> loadOrgConfig() async {
     final config = await OrgConfigService.load();

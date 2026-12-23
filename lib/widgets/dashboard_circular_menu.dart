@@ -29,14 +29,14 @@ class CircularIconButton extends StatelessWidget {
               width: 52.w,
               height: 52.w,
               decoration: BoxDecoration(
-                color: const Color.fromRGBO(155, 102, 252, 1.0).withAlpha(28),
+                color: const Color(0xFF2563EB).withAlpha(24),
                 borderRadius: BorderRadius.circular(16.r),
               ),
               alignment: Alignment.center,
               child: Icon(
                 iconData,
                 size: iconSize ?? 24.sp,
-                color: const Color.fromRGBO(155, 102, 252, 1.0),
+                color: const Color(0xFF2563EB),
               ),
             ),
             SizedBox(height: 8.h),

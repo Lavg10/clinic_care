@@ -20,6 +20,7 @@ class LeaveChartState extends State<LeaveChart> {
   double usedLeave = 0;
   double unpaidLeave = 0;
   List leaveData = [];
+  List<dynamic> totalLeaves = [];
   bool _isLoading = true;
   @override
   void didChangeDependencies() {
@@ -66,11 +67,12 @@ class LeaveChartState extends State<LeaveChart> {
 
         // Calculate total allocated leaves by summing all "number_of_leave" in TotalLeaves
         double allocatedLeaves = 0;
-        if (data['TotalLeaves'] is List) {
-          for (var leave in data['TotalLeaves']) {
-            allocatedLeaves +=
-                double.tryParse(leave['number_of_leave'].toString()) ?? 0;
-          }
+        final List<dynamic> leaves = (data['TotalLeaves'] is List)
+            ? List<dynamic>.from(data['TotalLeaves'])
+            : [];
+        for (var leave in leaves) {
+          allocatedLeaves +=
+              double.tryParse(leave['number_of_leave'].toString()) ?? 0;
         }
 
         // Calculate total leaves taken. It might be a list or "false" if none taken.
@@ -104,6 +106,7 @@ class LeaveChartState extends State<LeaveChart> {
           this.usedLeave = usedLeave;
           this.availableLeave = availableLeave;
           this.unpaidLeave = unpaidLeave;
+          totalLeaves = leaves;
           _isLoading = false;
         });
         updateLeaveData();
@@ -115,16 +118,49 @@ class LeaveChartState extends State<LeaveChart> {
     }
   }
 
-  void updateLeaveData() {
-    leaveData = [
-      [unpaidLeave, 'Unpaid', Colors.red],
-      [usedLeave, 'Used', Colors.yellow],
-      [availableLeave, 'Available', Colors.blueAccent],
-      [(totalNCCSDays - unpaidLeave), 'Working Days', Colors.green],
+  Color _colorForLeaveType(String type) {
+    final t = type.toLowerCase();
+    if (t.contains('unpaid')) return Colors.red;
+    if (t.contains('casual')) return Colors.orange;
+    if (t.contains('sick')) return Colors.pinkAccent;
+    if (t.contains('maternity')) return Colors.purple;
+    if (t.contains('mourning')) return Colors.brown;
+    if (t.contains('home')) return Colors.blueAccent;
+    const palette = [
+      Colors.teal,
+      Colors.indigo,
+      Colors.cyan,
+      Colors.amber,
+      Colors.deepOrange,
     ];
+    return palette[type.hashCode.abs() % palette.length];
+  }
 
-    debugPrint(
-        'UPDATED DATA: $totalNCCSDays $usedLeave $availableLeave $unpaidLeave');
+  String _formatValue(dynamic value) {
+    final n = (value is num) ? value.toDouble() : double.tryParse('$value') ?? 0;
+    if (n == n.roundToDouble()) return n.toInt().toString();
+    return n.toStringAsFixed(1);
+  }
+
+  void updateLeaveData() {
+    final List<dynamic> data = [];
+    for (final leave in totalLeaves) {
+      if (leave is! Map) continue;
+      final rawType = (leave['leave_type'] ?? '').toString().trim();
+      final type = rawType.isEmpty ? 'Leave' : rawType;
+      final value =
+          double.tryParse((leave['number_of_leave'] ?? '0').toString()) ?? 0;
+      if (value <= 0) continue;
+      data.add([value, type, _colorForLeaveType(type)]);
+    }
+    final hasUnpaid =
+        data.any((e) => e[1].toString().toLowerCase().contains('unpaid'));
+    if (!hasUnpaid && unpaidLeave > 0) {
+      data.add([unpaidLeave, 'Unpaid', Colors.red]);
+    }
+
+    leaveData = data;
+    debugPrint('UPDATED DATA: $leaveData');
   }
 
   @override
@@ -151,12 +187,20 @@ class LeaveChartState extends State<LeaveChart> {
                           innerRadius: '40%',
                           explode: true,
                           pointColorMapper: (data, _) => data[2],
-                          dataLabelMapper: (data, _) => '${data[0]}',
+                          dataLabelMapper: (data, _) => _formatValue(data[0]),
                           animationDuration: 500,
                           dataLabelSettings: DataLabelSettings(
                             isVisible: true,
+                            labelIntersectAction: LabelIntersectAction.shift,
+                            overflowMode: OverflowMode.none,
+                            useSeriesColor: false,
+                            connectorLineSettings:
+                                const ConnectorLineSettings(
+                              type: ConnectorType.curve,
+                              length: '12%',
+                            ),
                             textStyle: TextStyle(
-                              fontSize: 14.sp,
+                              fontSize: 12.sp,
                               color: Colors.black,
                             ),
                             labelPosition: ChartDataLabelPosition.outside,
