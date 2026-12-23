@@ -18,7 +18,7 @@ import 'package:provider/provider.dart';
 import 'package:http/http.dart' as http;
 
 class AttendanceRequest {
-  final int id;
+  final String uuid;
   final String employeeName;
   final String status;
   final String logDate;
@@ -27,7 +27,7 @@ class AttendanceRequest {
   final String requestStatus;
 
   AttendanceRequest({
-    required this.id,
+    required this.uuid,
     required this.employeeName,
     required this.status,
     required this.logDate,
@@ -37,9 +37,9 @@ class AttendanceRequest {
   });
 
   factory AttendanceRequest.fromJson(Map<String, dynamic> json) {
-    debugPrint('Parsing LeaveRequest JSON: $json');
+    debugPrint('Parsing AttendanceRequest JSON: $json');
     return AttendanceRequest(
-      id: json['id'],
+      uuid: json['uuid']?.toString() ?? '',
       employeeName: json['employee_name'] ?? '',
       status: json['status'] ?? '',
       logDate: json['logged_date'] ?? '',
@@ -139,7 +139,7 @@ class _EmployeeAttendanceRequestState extends State<EmployeeAttendanceRequest> {
   }
 
   Future<void> _confirmAndSend(
-      int id, String label, String statusToSend) async {
+      String uuid, String label, String statusToSend) async {
     final auth = Provider.of<LoginProvider>(context, listen: false);
 
     final confirmed = await showDialog<bool>(
@@ -197,14 +197,14 @@ class _EmployeeAttendanceRequestState extends State<EmployeeAttendanceRequest> {
       ),
     );
     if (confirmed != true) {
-      debugPrint('User canceled $label action for Attendance ID $id');
+      debugPrint('User canceled $label action for Attendance UUID $uuid');
       return;
     }
 
     final url = Uri.parse(
       '${ApiEndpoints.baseUrl}'
       '${ApiEndpoints.smallApiV1}'
-      '${ApiEndpoints.attendanceStatus}/$id',
+      '${ApiEndpoints.attendanceStatus}/$uuid',
     );
     debugPrint('Sending POST to $url');
     debugPrint('Authorization header: ${auth.token}');
@@ -246,7 +246,7 @@ class _EmployeeAttendanceRequestState extends State<EmployeeAttendanceRequest> {
         );
       }
     } catch (e, st) {
-      debugPrint('Error updating attendance status for ID $id: $e\n$st');
+      debugPrint('Error updating attendance status for UUID $uuid: $e\n$st');
       showCustomSnackbar(
         context,
         title: 'Error',
@@ -257,7 +257,7 @@ class _EmployeeAttendanceRequestState extends State<EmployeeAttendanceRequest> {
     }
   }
 
-  Future<void> _showRejectDialog(int id) async {
+  Future<void> _showRejectDialog(String uuid) async {
     final commentCtrl = TextEditingController();
     final result = await showDialog<bool>(
       context: context,
@@ -357,17 +357,17 @@ class _EmployeeAttendanceRequestState extends State<EmployeeAttendanceRequest> {
 
     if (result == true) {
       final reason = commentCtrl.text.trim();
-      await _postStatusWithComment(id, 'Rejected', reason);
+      await _postStatusWithComment(uuid, 'Rejected', reason);
     }
   }
 
   Future<void> _postStatusWithComment(
-      int id, String status, String comment) async {
+      String uuid, String status, String comment) async {
     final auth = Provider.of<LoginProvider>(context, listen: false);
     final url = Uri.parse(
       '${ApiEndpoints.baseUrl}'
       '${ApiEndpoints.smallApiV1}'
-      '${ApiEndpoints.attendanceStatus}/$id',
+      '${ApiEndpoints.attendanceStatus}/$uuid',
     );
     debugPrint('Posting reject with comment to out main : $url');
     debugPrint('Payload: ${json.encode({
@@ -414,7 +414,7 @@ class _EmployeeAttendanceRequestState extends State<EmployeeAttendanceRequest> {
         );
       }
     } catch (e, st) {
-      debugPrint('Error rejecting leave ID $id: $e\n$st');
+      debugPrint('Error rejecting attendance UUID $uuid: $e\n$st');
       showCustomSnackbar(
         context,
         title: 'Exception',
@@ -581,7 +581,7 @@ class _EmployeeAttendanceRequestState extends State<EmployeeAttendanceRequest> {
                             children: [
                               ElevatedButton(
                                 onPressed: () => _confirmAndSend(
-                                  req.id,
+                                  req.uuid,
                                   actionLabel,
                                   _statusToSend(actionLabel),
                                 ),
@@ -601,7 +601,7 @@ class _EmployeeAttendanceRequestState extends State<EmployeeAttendanceRequest> {
                                 ),
                               ),
                               ElevatedButton(
-                                onPressed: () => _showRejectDialog(req.id),
+                                onPressed: () => _showRejectDialog(req.uuid),
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor:
                                       Colors.red.shade900, // Text color

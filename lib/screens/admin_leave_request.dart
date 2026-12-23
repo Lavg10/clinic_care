@@ -19,7 +19,7 @@ import 'package:provider/provider.dart';
 import 'package:http/http.dart' as http;
 
 class LeaveRequest {
-  final int id;
+  final String uuid;
   final String employeeName;
   final String reason;
   final String leaveType;
@@ -30,7 +30,7 @@ class LeaveRequest {
   final String? attachments;
 
   LeaveRequest({
-    required this.id,
+    required this.uuid,
     required this.employeeName,
     required this.reason,
     required this.leaveType,
@@ -44,7 +44,7 @@ class LeaveRequest {
   factory LeaveRequest.fromJson(Map<String, dynamic> json) {
     debugPrint('Parsing LeaveRequest JSON: $json');
     return LeaveRequest(
-      id: json['id'],
+      uuid: json['uuid']?.toString() ?? '',
       employeeName: json['employee_name'] ?? '',
       reason: json['reason'] ?? '',
       leaveType: json['leave_type'] ?? '',
@@ -168,7 +168,7 @@ class _EmployeeLeaveRequestState extends State<EmployeeLeaveRequest> {
   }
 
   Future<void> _confirmAndSend(
-      int id, String label, String statusToSend) async {
+      String uuid, String label, String statusToSend) async {
     final auth = Provider.of<LoginProvider>(context, listen: false);
 
     final confirmed = await showDialog<bool>(
@@ -226,14 +226,14 @@ class _EmployeeLeaveRequestState extends State<EmployeeLeaveRequest> {
       ),
     );
     if (confirmed != true) {
-      debugPrint('User canceled $label action for leave ID $id');
+      debugPrint('User canceled $label action for leave UUID $uuid');
       return;
     }
 
     final url = Uri.parse(
       '${ApiEndpoints.baseUrl}'
       '${ApiEndpoints.smallApiV1}'
-      '${ApiEndpoints.leaveStatus}/$id',
+      '${ApiEndpoints.leaveStatus}/$uuid',
     );
     debugPrint('Sending POST to $url');
     debugPrint('Authorization header: ${auth.token}');
@@ -275,7 +275,7 @@ class _EmployeeLeaveRequestState extends State<EmployeeLeaveRequest> {
         );
       }
     } catch (e, st) {
-      debugPrint('Error updating leave status for ID $id: $e\n$st');
+      debugPrint('Error updating leave status for UUID $uuid: $e\n$st');
       showCustomSnackbar(
         context,
         title: 'Error',
@@ -286,7 +286,7 @@ class _EmployeeLeaveRequestState extends State<EmployeeLeaveRequest> {
     }
   }
 
-  Future<void> _showRejectDialog(int id) async {
+  Future<void> _showRejectDialog(String uuid) async {
     final commentCtrl = TextEditingController();
     final result = await showDialog<bool>(
       context: context,
@@ -386,17 +386,17 @@ class _EmployeeLeaveRequestState extends State<EmployeeLeaveRequest> {
 
     if (result == true) {
       final reason = commentCtrl.text.trim();
-      await _postStatusWithComment(id, 'Rejected', reason);
+      await _postStatusWithComment(uuid, 'Rejected', reason);
     }
   }
 
   Future<void> _postStatusWithComment(
-      int id, String status, String comment) async {
+      String uuid, String status, String comment) async {
     final auth = Provider.of<LoginProvider>(context, listen: false);
     final url = Uri.parse(
       '${ApiEndpoints.baseUrl}'
       '${ApiEndpoints.smallApiV1}'
-      '${ApiEndpoints.leaveStatus}/$id',
+      '${ApiEndpoints.leaveStatus}/$uuid',
     );
     debugPrint('Posting reject with comment to $url');
     debugPrint(
@@ -436,7 +436,7 @@ class _EmployeeLeaveRequestState extends State<EmployeeLeaveRequest> {
         );
       }
     } catch (e, st) {
-      debugPrint('Error rejecting leave ID $id: $e\n$st');
+      debugPrint('Error rejecting leave UUID $uuid: $e\n$st');
       showCustomSnackbar(
         context,
         title: 'Exception',
@@ -629,7 +629,7 @@ class _EmployeeLeaveRequestState extends State<EmployeeLeaveRequest> {
                             children: [
                               ElevatedButton(
                                 onPressed: () => _confirmAndSend(
-                                  req.id,
+                                  req.uuid,
                                   actionLabel,
                                   _statusToSend(actionLabel),
                                 ),
@@ -649,7 +649,7 @@ class _EmployeeLeaveRequestState extends State<EmployeeLeaveRequest> {
                                 ),
                               ),
                               ElevatedButton(
-                                onPressed: () => _showRejectDialog(req.id),
+                                onPressed: () => _showRejectDialog(req.uuid),
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor:
                                       Colors.red.shade900, // Text color
