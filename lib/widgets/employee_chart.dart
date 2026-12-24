@@ -91,7 +91,19 @@ class EmployeeChartWidgetState extends State<EmployeeChartWidget> {
         // final int absentCount = 0;
         final int absentCount = data['absent_count'] ?? 0;
         final List<String> absentEmployees =
-            List<String>.from(data['absent_employees'] ?? []);
+            (data['absent_employees'] as List? ?? []).map((e) {
+          if (e is String) return e;
+          if (e is Map) {
+            return (e['employee_name'] ??
+                    e['name'] ??
+                    e['full_name'] ??
+                    e['username'] ??
+                    e['employee_id'] ??
+                    e.toString())
+                .toString();
+          }
+          return e.toString();
+        }).toList();
 
         final double chartSize = 146.w;
 
@@ -100,34 +112,55 @@ class EmployeeChartWidgetState extends State<EmployeeChartWidget> {
             SizedBox(
               width: chartSize,
               height: chartSize,
-              child: PieChart(
-                PieChartData(
-                  sectionsSpace: 2,
-                  centerSpaceRadius: 30.r,
-                  sections: [
-                    PieChartSectionData(
-                      value: presentCount.toDouble(),
-                      color: Colors.green,
-                      title: '$presentCount',
-                      radius: 40.r,
-                      titleStyle: TextStyle(
-                          fontSize: 10.sp,
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  PieChart(
+                    PieChartData(
+                      sectionsSpace: 2,
+                      centerSpaceRadius: 30.r,
+                      sections: [
+                        PieChartSectionData(
+                          value: presentCount.toDouble(),
+                          color: Colors.green,
+                          title: '$presentCount',
+                          radius: 40.r,
+                          titleStyle: TextStyle(
+                              fontSize: 10.sp,
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold),
+                        ),
+                        if (absentCount > 0)
+                          PieChartSectionData(
+                            value: absentCount.toDouble(),
+                            color: Colors.red,
+                            title: '$absentCount',
+                            radius: 40.r,
+                            titleStyle: TextStyle(
+                                fontSize: 10.sp,
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold),
+                          ),
+                      ],
                     ),
-                    if (absentCount > 0)
-                      PieChartSectionData(
-                        value: absentCount.toDouble(),
-                        color: Colors.red,
-                        title: '$absentCount',
-                        radius: 40.r,
-                        titleStyle: TextStyle(
-                            fontSize: 10.sp,
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold),
+                  ),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '$totalEmployees',
+                        style: TextStyle(
+                            fontSize: 14.sp,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black),
                       ),
-                  ],
-                ),
+                      Text(
+                        'Total',
+                        style: TextStyle(fontSize: 9.sp, color: Colors.grey.shade700),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
             Row(
@@ -205,12 +238,14 @@ class EmployeeChartWidgetState extends State<EmployeeChartWidget> {
                       SizedBox(height: 8.h),
                       Expanded(
                         child: absentCount == 0
-                            ? SizedBox(
-                                width: 150.w,
-                                height: 120.h,
-                                child: Image.asset(
-                                  'assets/nccs_purple.png',
-                                  fit: BoxFit.contain,
+                            ? Center(
+                                child: Text(
+                                  'No employee absent today',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 12.sp,
+                                    color: Colors.grey.shade700,
+                                  ),
                                 ),
                               )
                             : Scrollbar(
