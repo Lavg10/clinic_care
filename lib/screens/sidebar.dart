@@ -216,7 +216,17 @@ class _SidebarState extends State<Sidebar> {
     debugPrint('✅ Navigated to login');
   }
 
+  String _valueOrNA(dynamic value) {
+    final text = value?.toString().trim() ?? '';
+    if (text.isEmpty || text.toLowerCase() == 'null') return 'N/A';
+    return text;
+  }
+
   Widget _buildProfileHeader() {
+    final joinedDate = _valueOrNA(joined_date_ad) == 'N/A'
+        ? 'N/A'
+        : formatDateYear(joined_date_ad);
+
     return Container(
       width: double.infinity,
       color: ApiEndpoints.nccsColor,
@@ -253,7 +263,7 @@ class _SidebarState extends State<Sidebar> {
             children: [
               Flexible(
                 child: Text(
-                  name,
+                  _valueOrNA(name),
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 16.sp,
@@ -272,14 +282,13 @@ class _SidebarState extends State<Sidebar> {
             ],
           ),
           SizedBox(height: 8.h),
-           drawerDetails(Icons.person_rounded, 'Code', code),
-          drawerDetails(Icons.home_work_rounded, 'Department', department_name),
+          drawerDetails(Icons.person_rounded, 'Code', _valueOrNA(code)),
+          drawerDetails(Icons.home_work_rounded, 'Department', _valueOrNA(department_name)),
           drawerDetails(
-              Icons.business_center_rounded, 'Designation', designation),
+              Icons.business_center_rounded, 'Designation', _valueOrNA(designation)),
           drawerDetails(
-              Icons.domain_rounded, 'Organization', organization),
-          drawerDetails(Icons.event_rounded, 'Joined Date',
-              formatDateYear(joined_date_ad)),
+              Icons.domain_rounded, 'Organization', _valueOrNA(organization)),
+          drawerDetails(Icons.event_rounded, 'Joined Date', joinedDate),
           SizedBox(height: 8.h),
         ],
       ),
