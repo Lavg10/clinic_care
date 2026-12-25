@@ -484,8 +484,18 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget _buildFooter() {
     return Column(
       children: [
-        Text(
-          'Powered by ${ApiEndpoints.companyName.isNotEmpty ? ApiEndpoints.companyName : "NCCS"}',
+        // Text(
+        //   'Powered by ${ApiEndpoints.companyName.isNotEmpty ? ApiEndpoints.companyName : "NCCS"}',
+        //   textAlign: TextAlign.center,
+        //   style: TextStyle(
+        //     fontSize: 12.sp,
+        //     color: const Color(0xFF9CA3AF),
+        //     fontWeight: FontWeight.w500,
+        //     letterSpacing: 0.3,
+        //   ),
+        // ),
+         Text(
+          'Powered by Clinic Care',
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 12.sp,
@@ -494,28 +504,28 @@ class _LoginScreenState extends State<LoginScreen> {
             letterSpacing: 0.3,
           ),
         ),
-        SizedBox(height: 6.h),
-        IconButton(
-          tooltip: 'Scan organization QR again',
-          onPressed: _isLoading
-              ? null
-              : () async {
-                  final authProvider = Provider.of<LoginProvider>(context, listen: false);
-                  await authProvider.logout();
-                  await OrgConfigService.clear();
-                  if (!mounted) return;
-                  Navigator.pushAndRemoveUntil(
-                    context,
-                    MaterialPageRoute(builder: (_) => const OrgQrScanScreen()),
-                    (route) => false,
-                  );
-                },
-          icon: Icon(
-            Icons.qr_code_scanner_rounded,
-            color: ApiEndpoints.nccsColor,
-            size: 24.sp,
-          ),
-        ),
+        // SizedBox(height: 6.h),
+        // IconButton(
+        //   tooltip: 'Scan organization QR again',
+        //   onPressed: _isLoading
+        //       ? null
+        //       : () async {
+        //           final authProvider = Provider.of<LoginProvider>(context, listen: false);
+        //           await authProvider.logout();
+        //           await OrgConfigService.clear();
+        //           if (!mounted) return;
+        //           Navigator.pushAndRemoveUntil(
+        //             context,
+        //             MaterialPageRoute(builder: (_) => const OrgQrScanScreen()),
+        //             (route) => false,
+        //           );
+        //         },
+        //   icon: Icon(
+        //     Icons.qr_code_scanner_rounded,
+        //     color: ApiEndpoints.nccsColor,
+        //     size: 24.sp,
+        //   ),
+        // ),
       ],
     );
   }
