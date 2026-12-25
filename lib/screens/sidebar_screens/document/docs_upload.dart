@@ -52,6 +52,9 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
       setState(() {
         selectedImages[field] = file;
       });
+      print('[Documents] Picked image for $field: ${file.path} ($bytes bytes)');
+    } else {
+      print('[Documents] Image pick cancelled for $field');
     }
   }
 
@@ -65,17 +68,22 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
     try {
       final authProvider = Provider.of<LoginProvider>(context, listen: false);
       final token = authProvider.token;
+      final url =
+          '${ApiEndpoints.baseUrl}${ApiEndpoints.smallApiV1}${ApiEndpoints.profile}${ApiEndpoints.document}${ApiEndpoints.update}';
+
+      print('[Documents] Uploading documents to: $url');
+      print('[Documents] Selected type: $selectedType');
+      print('[Documents] Selected fields: ${selectedImages.keys.toList()}');
 
       var request = http.MultipartRequest(
         'POST',
-        Uri.parse(
-          '${ApiEndpoints.baseUrl}${ApiEndpoints.smallApiV1}${ApiEndpoints.profile}${ApiEndpoints.document}${ApiEndpoints.update}',
-        ),
+        Uri.parse(url),
       );
       request.headers['Authorization'] = '$token';
 
       for (var entry in selectedImages.entries) {
         final mimeType = lookupMimeType(entry.value.path) ?? 'image/jpeg';
+        print('[Documents] Attaching ${entry.key}: ${entry.value.path} ($mimeType)');
         final fileStream = await http.MultipartFile.fromPath(
           entry.key,
           entry.value.path,
@@ -85,9 +93,12 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
         request.files.add(fileStream);
       }
 
-      final response = await request.send();
+      final streamedResponse = await request.send();
+      final responseBody = await streamedResponse.stream.bytesToString();
+      print('[Documents] Upload status: ${streamedResponse.statusCode}');
+      print('[Documents] Upload response: $responseBody');
 
-      if (response.statusCode == 200) {
+      if (streamedResponse.statusCode == 200) {
         showCustomSnackbar(context,
             title: 'Success',
             subtitle: 'Documents uploaded successfully.',
@@ -102,6 +113,7 @@ class _DocumentUploadPageState extends State<DocumentUploadPage> {
             icon: Icons.cancel_rounded);
       }
     } catch (e) {
+      print('[Documents] Upload error: $e');
       showCustomSnackbar(context,
           title: 'Error',
           subtitle: e.toString(),

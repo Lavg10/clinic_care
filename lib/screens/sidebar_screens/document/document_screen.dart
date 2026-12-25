@@ -29,15 +29,20 @@ class _DocumentPageState extends State<DocumentPage> {
   Future<void> fetchDocuments() async {
     final authProvider = Provider.of<LoginProvider>(context, listen: false);
     final token = authProvider.token;
+    final url =
+        '${ApiEndpoints.baseUrl}${ApiEndpoints.smallApiV1}${ApiEndpoints.profile}${ApiEndpoints.document}${ApiEndpoints.show}';
 
+    print('[Documents] Fetching documents from: $url');
     final response = await http.get(
-      Uri.parse(
-          '${ApiEndpoints.baseUrl}${ApiEndpoints.smallApiV1}${ApiEndpoints.profile}${ApiEndpoints.document}${ApiEndpoints.show}'),
+      Uri.parse(url),
       headers: {
         'Content-Type': 'application/json',
         'Authorization': '$token',
       },
     );
+
+    print('[Documents] Fetch status: ${response.statusCode}');
+    print('[Documents] Fetch response: ${response.body}');
 
     if (response.statusCode == 200) {
       final data = json.decode(response.body);
@@ -47,8 +52,10 @@ class _DocumentPageState extends State<DocumentPage> {
         documents = docData;
         _loading = false;
       });
+      print('[Documents] Parsed documents: $documents');
     } else {
       setState(() => _loading = false);
+      print('[Documents] Failed to fetch documents.');
     }
   }
 
