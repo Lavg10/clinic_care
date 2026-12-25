@@ -263,21 +263,21 @@ class DashboardState extends State<Dashboard> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 20.h),
         children: [
-          _sectionTitle('Overview'),
+      
           SizedBox(height: 8.h),
           showLogIcon
               ? EmployeeChartWidget(key: _employeeChartKey)
               : LeaveChart(key: _leaveChartKey),
           SizedBox(height: 16.h),
-          _sectionTitle('Latest Leave'),
+      
           SizedBox(height: 8.h),
           LatestLeave(key: _latestLeaveKey),
           SizedBox(height: 16.h),
-          _sectionTitle('Quick Actions'),
+      
           SizedBox(height: 8.h),
           const DashMenu(employeeID: ''),
           SizedBox(height: 16.h),
-          _sectionTitle('Attendance'),
+          // _sectionTitle('Attendance'),
           SizedBox(height: 8.h),
           BiometricTrack(key: _biometricTrackKey),
         ],

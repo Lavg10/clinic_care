@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:http/http.dart' as http;
@@ -84,21 +86,29 @@ class _ChangePasswordState extends State<ChangePassword> {
           context,
           MaterialPageRoute(builder: (context) => const Dashboard()),
         );
-      } else if (response.statusCode == 422) {
-        showCustomSnackbar(
-          context,
-          title: 'Incorrect Password',
-          subtitle: 'The current password is incorrect.',
-          bgColor: Colors.red.shade900,
-          icon: Icons.warning,
-        );
       } else {
+        String message = 'Something went wrong. Try again!';
+        try {
+          final decoded = jsonDecode(response.body);
+          if (decoded is Map && decoded['message'] != null) {
+            message = decoded['message'].toString();
+          } else if (decoded is Map && decoded['errors'] is Map) {
+            final errors = decoded['errors'] as Map;
+            final first = errors.values.first;
+            if (first is List && first.isNotEmpty) {
+              message = first.first.toString();
+            }
+          }
+        } catch (_) {}
+
+        final isIncorrectPassword =
+            message.toLowerCase().contains('current password');
         showCustomSnackbar(
           context,
-          title: 'Error',
-          subtitle: 'Something went wrong. Try again!',
+          title: isIncorrectPassword ? 'Incorrect Password' : 'Error',
+          subtitle: message,
           bgColor: Colors.red.shade900,
-          icon: Icons.cancel_rounded,
+          icon: isIncorrectPassword ? Icons.warning : Icons.cancel_rounded,
         );
       }
     } catch (e) {
@@ -143,9 +153,13 @@ class _ChangePasswordState extends State<ChangePassword> {
         ),
         style: TextStyle(fontSize: 12.sp),
         validator: (value) {
-          // if (value == null || value.trim().length < 8) {
-          //   return '$fieldName must be at least 8 characters';
-          // }
+          if (value == null || value.trim().isEmpty) {
+            return '$fieldName is required';
+          }
+
+          if (fieldName == "New Password" && value.trim().length < 8) {
+            return 'New password must be at least 8 characters';
+          }
 
           if (fieldName == "Rewrite Password" && value != newController.text) {
             return 'Passwords do not match';
